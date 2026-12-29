@@ -43,8 +43,8 @@ for (const url of [supabaseUrl, mailboxUrl]) {
 
 export const ownerEmail = "owner@example.com";
 
-export const appUrl = "http://127.0.0.1:3100";
+export const appUrl = "http://localhost:3100";
 /** The same app, pointed at a Supabase that never answers. */
-export const unreachableUrl = "http://127.0.0.1:3101";
+export const unreachableUrl = "http://localhost:3101";
 /** The same app, without its secret key. */
-export const incompleteUrl = "http://127.0.0.1:3102";
+export const incompleteUrl = "http://localhost:3102";

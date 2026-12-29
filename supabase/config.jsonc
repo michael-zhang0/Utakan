@@ -9,7 +9,7 @@
     "additional_redirect_urls": [
       "http://127.0.0.1:3000/**",
       "http://localhost:3000/**",
-      "http://127.0.0.1:3100/**",
+      "http://localhost:3100/**",
     ],
     // Utakan's server creates the owner's account, so nobody can make one directly.
     "enable_signup": false,

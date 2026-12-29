@@ -1,0 +1,35 @@
+import { DatabaseUnreachable } from "@/components/database-unreachable";
+import { TextLink } from "@/components/form";
+import { Screen } from "@/components/screen";
+import { SetupProblem } from "@/components/setup-problem";
+import { returnPath } from "@/lib/return-path";
+import { ownerAccountState } from "@/server/account";
+import { ForwardEmailLink } from "./forward-email-link";
+import { SignInForm } from "./sign-in-form";
+
+export default async function SignInPage({
+  searchParams,
+}: PageProps<"/sign-in">) {
+  const { next } = await searchParams;
+  const account = await ownerAccountState();
+  if (account === "unreachable") return <DatabaseUnreachable />;
+  if (account === "key refused") {
+    return <SetupProblem names={["SUPABASE_SECRET_KEY"]} />;
+  }
+
+  return (
+    <Screen title="Sign in">
+      <ForwardEmailLink />
+      <SignInForm next={returnPath(next)} />
+      {account === "none" && (
+        <p className="mt-6">
+          First time here? <TextLink href="/sign-up">Sign up</TextLink>
+        </p>
+      )}
+      <p className="mt-10 text-ink-soft">
+        Utakan uses one sign-in cookie to keep you signed in. It does not track
+        you.
+      </p>
+    </Screen>
+  );
+}
