@@ -47,8 +47,11 @@ export function ChoosePasswordForm() {
   if (link.kind === "none") {
     return (
       <div className="mt-6">
-        <p>Open this page from the link in your email.</p>
-        <TextLink href="/sign-in">Go to sign in</TextLink>
+        <p>
+          Open this page from the link in your email. If you just did, part of
+          the link was lost on the way, so you need a new one.
+        </p>
+        <TextLink href="/forgot-password">Get a new link</TextLink>
       </div>
     );
   }

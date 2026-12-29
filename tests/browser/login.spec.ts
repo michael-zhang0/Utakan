@@ -144,6 +144,29 @@ test.describe("signing up", () => {
       await expect(page.getByLabel("New password")).toBeVisible();
     }
   });
+
+  test("a link that lost its pass on the way leads to a new link that works", async ({
+    page,
+  }) => {
+    await page.goto("/sign-up");
+    await page.getByLabel("Email").fill(ownerEmail);
+    await page.getByRole("button", { name: "Email me a link" }).click();
+
+    // What is left after another website, such as a sign-in wall, comes in between.
+    const opened = await page.request.get(await linkFromEmail(), {
+      maxRedirects: 0,
+    });
+    await page.goto(opened.headers()["location"]!.split("#")[0]!);
+    await page.getByRole("link", { name: "Get a new link" }).click();
+    await page.getByLabel("Email").fill(ownerEmail);
+    await page.getByRole("button", { name: "Email me a link" }).click();
+    await page.goto(await linkFromEmail());
+    await choosePassword(page, password);
+    await expect(page.getByText(/Your password is saved/)).toBeVisible();
+
+    await signIn(page);
+    await expectSignedIn(page);
+  });
 });
 
 test.describe("signing in", () => {

@@ -55,6 +55,11 @@ settings twice:
 - for **Production**, with the values from `utakan`
 - for **Preview**, with the values from `utakan-test`
 
+Vercel also asks visitors of test versions to sign in to Vercel first. That step drops the
+part of an emailed link that Utakan needs. In Vercel, open **Deployment Protection**, turn
+**Vercel Authentication** off and save. Test versions are then open to anyone with their
+address, but Utakan's own sign-in still locks them, and they only use `utakan-test`.
+
 Do not add `NEXT_PUBLIC_` to the names, because that would send the values to every
 visitor. Settings only reach versions built after you save them, so redeploy afterwards.
 
@@ -81,5 +86,8 @@ The test project and the real project have separate accounts, so you do this onc
   you change one.
 - **"The database cannot be reached".** Supabase pauses free projects after about a week
   without use. Open the project in Supabase and resume it. Your data stays.
+- **"Open this page from the link in your email", but you did.** Another page came in
+  between and dropped part of the link. On a test version that is usually Vercel's sign-in,
+  see step 2. Then choose **Get a new link**.
 - **You closed the page before choosing a password.** Use **Forgot your password?**.
 - **You think someone knows your password.** Reset it. That signs out every device.
