@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Settings with real values. Only the empty template is shared.
+.env*
+!.env.example
+
+# Hosting and editor files
+.vercel/
+.DS_Store
+.claude/settings.local.json
