@@ -14,7 +14,14 @@ touch your real data. Name them `utakan` and `utakan-test`. Use the same Supabas
 for both, and remember its email address: **your Utakan account must use that email**,
 because Supabase's built-in email only reaches the people who own the project.
 
-Do the following in **both** projects:
+While creating each one, choose these under **Data access**:
+
+- **Enable Data API**: on. Utakan will use it to save songs and kanji.
+- **Grant API access to new tables automatically**: off. Each table is then opened on
+  purpose, never by accident.
+- **Enable RLS on new tables automatically**: on. New tables start out locked.
+
+Then do the following in **both** projects:
 
 1. Open [Authentication, Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers).
    Turn **Allow new users to sign up** off and save. Utakan's own sign-up page still works,
