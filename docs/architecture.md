@@ -14,10 +14,30 @@ The rules are in `AGENTS.md`. This file holds the reasons behind them.
 | Fonts served by the app                                 | Visitors' browsers never contact Google. The build downloads the fonts, so it needs internet access.                                                 |
 | Vitest and Playwright                                   | Vitest checks small pieces quickly. Playwright checks what only a real browser shows, such as a page that is too wide for a phone.                   |
 
+## Signing in
+
+Supabase keeps the account. Only Utakan's server talks to it, so no key and no session
+ever reaches the page's scripts.
+
+- **Every page is locked unless it is listed as open.** `src/proxy.ts` runs before each
+  page, so a page that is added later is locked without anyone remembering to do it. Pages
+  also call `requireOwner` themselves, as a second lock.
+- **It asks Supabase on every page.** Only Supabase knows that a password reset has ended
+  a session. This costs one short request per page.
+- **Sign-up sends an invitation to the owner's email and nobody else's.** The password is
+  chosen after opening the link. If it were chosen before, a stranger could set one and
+  wait for the owner to confirm it. Supabase's own sign-ups stay off.
+- **The email pages answer the same for every address,** so they do not reveal whose copy
+  it is.
+- **Emailed links carry their pass in the part of the address after `#`.** The other way,
+  PKCE, only works in the browser that asked, and email apps often open their own.
+- **No answer is not the same as signed out.** When Supabase is paused or down, the cookie
+  stays, so the owner is still signed in afterwards.
+- **The browser tests use a real, temporary Supabase** because the risky parts are in how
+  it behaves. They refuse to run against any address that is not on the same computer.
+
 ## Agreed, not built yet
 
-- **Supabase** for login and data. It arrives with the login feature, the first one that
-  needs to store anything.
 - **Vercel** to put a copy online.
 - **An AI provider** for phrase explanations, as a setting that can be switched or turned
   off. It arrives with the phrase feature.

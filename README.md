@@ -3,8 +3,8 @@
 Learn kanji from Japanese songs you love. Synced lyrics, furigana that disappears as you
 learn, and spaced-repetition flashcards. Self-hosted.
 
-**Status:** just started. The app runs and shows one page. None of the features above
-exist yet.
+**Status:** just started. You can create your account and sign in. None of the features
+above exist yet.
 
 ## Run your own copy
 
@@ -14,11 +14,11 @@ You need [Git](https://git-scm.com/) and [Node.js](https://nodejs.org/) 24.
 git clone https://github.com/michael-zhang0/Utakan.git
 cd Utakan
 npm ci
-npm run dev
+cp .env.example .env.local
 ```
 
-Then open <http://localhost:3000>. No accounts or keys are needed yet. When they are,
-`.env.example` will list them.
+Follow [the setup guide](docs/setup.md) to create your database, fill in `.env.local` and
+put your copy online. Then run `npm run dev` and open <http://localhost:3000>.
 
 ## Check your changes
 
@@ -31,13 +31,16 @@ Then open <http://localhost:3000>. No accounts or keys are needed yet. When they
 | `npm run build`        | Builds the app as it would run online                 |
 | `npm run test:browser` | Opens the built app in a real browser, so build first |
 
-The first time you run the browser tests, install the browser with
-`npx playwright install chromium`.
+The browser tests use a temporary Supabase on your own computer, never your real one. It
+needs [Docker](https://docs.docker.com/get-started/get-docker/). Start it with
+`npx supabase start` and stop it with `npx supabase stop`. The first time, also install the
+browser with `npx playwright install chromium`.
 
 GitHub runs all of these on every pull request.
 
 ## How it is built
 
+- [`docs/setup.md`](docs/setup.md): how to set up your own copy
 - [`AGENTS.md`](AGENTS.md): the rules that AI coding tools follow here
 - [`docs/architecture.md`](docs/architecture.md): what was chosen and why
 
