@@ -4,6 +4,12 @@
   // computer. The settings of a real project are in docs/setup.md.
   "project_id": "utakan",
 
+  // Supabase normally uses ports from 54320. Linux also lends those to outgoing
+  // connections, so one is sometimes taken and the start fails. It never lends these.
+  "api": { "port": 24321 },
+  "db": { "port": 24322, "shadow_port": 24320 },
+  "local_smtp": { "port": 24324 },
+
   "auth": {
     "site_url": "http://127.0.0.1:3000",
     "additional_redirect_urls": [
