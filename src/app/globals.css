@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* The lyric booklet look. Tailwind's own colors and fonts are switched off, so
+   only the names below exist: text-ink works, text-purple-500 does not. */
+@theme {
+  --color-*: initial;
+  --color-paper: #f5f6f6;
+  --color-ink: #15171c;
+  --color-ink-soft: #545a66;
+  --color-cover: #2140c4;
+  --color-on-cover: #ffffff;
+
+  --font-*: initial;
+  --font-ja: var(--font-shippori), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-ui: var(--font-zen-kaku), "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+}
