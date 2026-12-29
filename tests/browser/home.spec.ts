@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  createAccount,
+  expectSignedIn,
+  linkFromEmail,
+  signIn,
+  startFresh,
+} from "./helpers";
+import { incompleteUrl, ownerEmail, unreachableUrl } from "./local-supabase";
 
 const widths = [
   { name: "narrowest phone", width: 320, height: 568 },
@@ -6,23 +14,55 @@ const widths = [
   { name: "computer", width: 1280, height: 800 },
 ];
 
-for (const { name, width, height } of widths) {
-  test(`home page fits a ${name} (${width}px)`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await page.goto("/");
+async function openLinkFromEmail(page: Page, path: string) {
+  await page.goto(path);
+  await page.getByLabel("Email").fill(ownerEmail);
+  await page.getByRole("button", { name: "Email me a link" }).click();
+  await page.goto(await linkFromEmail());
+}
 
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Utakan" }),
-    ).toBeVisible();
-    const pageWidth = await page.evaluate(
-      () => document.documentElement.scrollWidth,
-    );
-    expect(pageWidth).toBeLessThanOrEqual(width);
+const screens: Record<string, (page: Page) => Promise<unknown>> = {
+  "sign-up": (page) => page.goto("/sign-up"),
+  "sign-in": (page) => page.goto("/sign-in"),
+  reset: (page) => page.goto("/forgot-password"),
+  "choose-password": (page) => openLinkFromEmail(page, "/sign-up"),
+  first: async (page) => {
+    await createAccount();
+    await signIn(page);
+    await expectSignedIn(page);
+  },
+  "database problem": (page) => page.goto(unreachableUrl),
+  "missing setting": (page) => page.goto(incompleteUrl),
+};
+
+test.beforeEach(startFresh);
+
+for (const [screen, open] of Object.entries(screens)) {
+  test(`the ${screen} page fits every width`, async ({ page }) => {
+    await open(page);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    for (const { name, width, height } of widths) {
+      await page.setViewportSize({ width, height });
+      const pageWidth = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      expect(pageWidth, name).toBeLessThanOrEqual(width);
+    }
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const target of await page
+      .locator("button, input:not([type=hidden]), a")
+      .all()) {
+      const box = await target.boundingBox();
+      expect(box!.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+    }
   });
 }
 
 test("Japanese text uses the booklet font at weight 600", async ({ page }) => {
-  await page.goto("/");
+  await createAccount();
+  await signIn(page);
+  await expectSignedIn(page);
 
   const japanese = page.locator('[lang="ja"]').first();
   await expect(japanese).toHaveCSS("font-weight", "600");
