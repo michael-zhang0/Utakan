@@ -17,3 +17,7 @@ test-results/
 .vercel/
 .DS_Store
 .claude/settings.local.json
+
+# What the local Supabase writes while it runs
+supabase/.temp/
+supabase/.branches/
