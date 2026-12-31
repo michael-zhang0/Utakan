@@ -14,7 +14,6 @@ export default async function SettingsPage() {
   await requireOwner();
   return (
     <MainPage
-      roomForSettings
       title="Settings"
       above={
         <BackLink href="/" className="wide:hidden">

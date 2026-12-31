@@ -61,7 +61,7 @@ export function CheckSong({
             <Cover
               cover={song.cover}
               size={500}
-              className="mb-3 w-37.5 wide:mb-4 wide:w-[min(100%,46vh)]"
+              className="mb-3 w-37.5 shrink-0 wide:mb-0 wide:w-[clamp(130px,12vw,240px)] wide:rounded-[14px]"
             />
           )
         }

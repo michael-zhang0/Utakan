@@ -45,7 +45,7 @@ export function SongShelf({
   return (
     <>
       <div className="mb-4.5 flex items-center justify-between gap-3 wide:mb-7">
-        <p className="wide:hidden">
+        <p>
           {songs.length} {songs.length === 1 ? "song" : "songs"}
         </p>
         <div
@@ -86,7 +86,7 @@ const styleOf = ({ color, use_app_color }: SongCard) =>
 
 function Grid({ songs }: { songs: SongCard[] }) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(124px,1fr))] gap-4 wide:grid-cols-4">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(124px,1fr))] gap-4 wide:grid-cols-4 wide:gap-5">
       <li>
         <AddLink className="h-full min-h-50">Add a song</AddLink>
       </li>

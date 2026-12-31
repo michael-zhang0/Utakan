@@ -26,10 +26,10 @@ export default async function AddSongPage({
     <MainPage
       title="Add a song"
       above={<BackLink href="/">Songs</BackLink>}
-      below={
+      aside={
         <Form
           action="/songs/add"
-          className="mt-5 flex items-end gap-2.5 wide:flex-col wide:items-stretch wide:text-lg"
+          className="mt-5 flex items-end gap-2.5 wide:mt-0 wide:text-lg"
         >
           <div className="min-w-0 grow">
             <TextField

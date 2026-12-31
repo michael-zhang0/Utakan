@@ -14,7 +14,7 @@ export function SignInForm({ next }: { next: string }) {
   const [state, submit, pending] = useActionState(signIn, {});
 
   return (
-    <form action={submit} className="mt-6 space-y-6">
+    <form action={submit} className="mt-6 space-y-6 wide:mt-3 wide:space-y-3">
       <input type="hidden" name="next" value={next} />
       <EmailField email={state.email} />
       <div>

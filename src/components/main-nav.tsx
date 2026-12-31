@@ -10,15 +10,13 @@ const pages = [
   { href: "/known", name: "Known" },
 ];
 
-const button =
-  "wide:min-h-15 wide:rounded-full wide:border-[1.5px] wide:border-ink wide:text-[clamp(20px,1.6vw,28px)] wide:font-bold";
-const buttonColors = (isCurrent: boolean) =>
-  isCurrent ? "wide:bg-ink wide:text-paper" : "wide:bg-paper wide:text-ink";
+const tab =
+  "wide:h-15 wide:min-w-[clamp(150px,15vw,280px)] wide:rounded-t-[18px] wide:rounded-b-none wide:border-[1.5px] wide:border-b-0 wide:text-[clamp(20px,1.6vw,28px)] wide:font-bold";
 
 /**
- * On a phone, a pill with a bubble that slides to the current page. On a computer, three
- * buttons that each fill a third of the width, and Settings in the top right corner. A
- * phone opens Settings from Songs instead.
+ * On a phone, a pill with a bubble that slides to the current page. On a computer, tabs on
+ * the lower edge of the header, with Settings at the right end. A phone opens Settings from
+ * Songs instead.
  */
 export function MainNav() {
   const pathname = usePathname();
@@ -33,7 +31,7 @@ export function MainNav() {
   return (
     <nav
       aria-label="Main"
-      className={`fixed bottom-4.5 left-1/2 z-10 grid h-16 w-[min(350px,calc(100%-40px))] -translate-x-1/2 grid-cols-3 rounded-full bg-bar p-1.5 wide:pointer-events-none wide:bottom-5 wide:left-0 wide:h-auto wide:w-full wide:translate-none wide:bg-transparent wide:p-0 ${pathname === "/settings" ? "max-wide:hidden" : ""}`}
+      className={`fixed bottom-4.5 left-1/2 z-10 grid h-16 w-[min(350px,calc(100%-40px))] -translate-x-1/2 grid-cols-3 rounded-full bg-bar p-1.5 wide:sticky wide:inset-auto wide:top-0 wide:flex wide:h-17 wide:w-full wide:shrink-0 wide:translate-none wide:items-end wide:gap-2 wide:rounded-none wide:bg-cover wide:px-10 wide:py-0 ${pathname === "/settings" ? "max-wide:hidden" : ""}`}
     >
       <span
         aria-hidden
@@ -46,7 +44,7 @@ export function MainNav() {
           href={href}
           onNavigate={() => setTapped({ on: pathname, href })}
           aria-current={href === pathname ? "page" : undefined}
-          className={`relative grid place-items-center rounded-full transition-colors wide:mx-5 focus-visible:-outline-offset-5 focus-visible:outline-current motion-reduce:transition-none wide:pointer-events-auto wide:focus-visible:outline-offset-2 wide:focus-visible:outline-ink ${index === bubble ? "font-bold text-on-bubble" : "text-on-bar"} ${button} ${buttonColors(href === pathname)}`}
+          className={`relative grid place-items-center rounded-full transition-colors focus-visible:-outline-offset-5 focus-visible:outline-current motion-reduce:transition-none ${index === bubble ? "font-bold text-on-bubble" : "text-on-bar"} ${tab} ${href === pathname ? "wide:border-paper wide:bg-paper wide:text-ink" : "wide:border-on-cover wide:text-on-cover"}`}
         >
           {name}
         </Link>
@@ -55,7 +53,7 @@ export function MainNav() {
         href="/settings"
         aria-label="Settings"
         aria-current={pathname === "/settings" ? "page" : undefined}
-        className={`fixed top-5 right-5 hidden size-15 place-items-center wide:pointer-events-auto wide:grid ${button} ${buttonColors(pathname === "/settings")}`}
+        className={`mb-2 ml-auto hidden size-13 place-items-center rounded-full border-[1.5px] border-on-cover focus-visible:outline-on-cover wide:grid ${pathname === "/settings" ? "bg-on-cover text-cover" : "text-on-cover"}`}
       >
         <svg
           width="34"

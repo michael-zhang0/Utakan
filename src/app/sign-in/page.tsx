@@ -22,11 +22,11 @@ export default async function SignInPage({
       <ForwardEmailLink />
       <SignInForm next={returnPath(next)} />
       {account === "none" && (
-        <p className="mt-6">
+        <p className="mt-6 wide:mt-3">
           First time here? <TextLink href="/sign-up">Sign up</TextLink>
         </p>
       )}
-      <p className="mt-10 text-ink-soft">
+      <p className="mt-10 text-ink-soft wide:mt-5">
         Utakan uses three cookies: one keeps you signed in, and two remember
         your colors and how you view your songs. None of them tracks you.
       </p>

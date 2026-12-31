@@ -25,6 +25,7 @@ export default async function SongPage({
 
   return (
     <MainPage
+      twoColumns
       style={coverStyle(song.use_app_color ? null : song.color)}
       title={<span lang="ja">{song.title}</span>}
       above={<BackLink href="/">Songs</BackLink>}

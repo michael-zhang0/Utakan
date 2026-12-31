@@ -36,7 +36,7 @@ export function EmailLinkForm({
     );
   }
   return (
-    <form action={submit} className="mt-6 space-y-6">
+    <form action={submit} className="mt-6 space-y-6 wide:mt-3 wide:space-y-3">
       <EmailField email={state.email} />
       {state.problem && <Problem>{state.problem}</Problem>}
       <SubmitButton pending={pending}>Email me a link</SubmitButton>
