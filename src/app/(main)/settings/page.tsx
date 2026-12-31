@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { outlinedButton } from "@/components/button";
 import { MainPage } from "@/components/main-page";
 import { requireOwner } from "@/server/account";
@@ -16,23 +16,9 @@ export default async function SettingsPage() {
     <MainPage
       title="Settings"
       above={
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-2 focus-visible:outline-on-cover wide:hidden"
-        >
-          <svg
-            width="10"
-            height="16"
-            viewBox="0 0 10 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden
-          >
-            <path d="M9 1 L2 8 L9 15" />
-          </svg>
+        <BackLink href="/" className="wide:hidden">
           Songs
-        </Link>
+        </BackLink>
       }
     >
       <div className="grid gap-10 wide:grid-cols-2 wide:gap-16">

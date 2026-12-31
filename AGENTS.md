@@ -17,6 +17,8 @@ keys and one account. It is used mostly on a phone.
   actions for the owner also call `requireOwner` from `src/server/account.ts`.
 - `src/server/`: code that only runs on the server, such as anything that reads a setting.
 - `src/components/`: pieces that several pages share.
+- `supabase/migrations/`: the database's tables. Never edit a file here after it is merged.
+  Add a new one, because copies have already run the old one.
 - `src/**/*.test.tsx`: unit tests, next to the code they test (Vitest).
 - `tests/browser/`: tests in a real browser (Playwright). They need a build and
   `npx supabase start` first.

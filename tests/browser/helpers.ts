@@ -116,3 +116,17 @@ export async function expirePass(context: BrowserContext) {
 
 /** The message inside the form. Next.js has an alert of its own outside it. */
 export const formAlert = (page: Page) => page.locator('form [role="alert"]');
+
+export async function pasteSong(
+  page: Page,
+  song: { title: string; artist: string; lyrics: string; youtube?: string },
+  { taps = 1 } = {},
+) {
+  await page.getByLabel("Title").fill(song.title);
+  await page.getByLabel("Artist").fill(song.artist);
+  await page.getByLabel("YouTube link").fill(song.youtube ?? "");
+  await page.getByLabel("Lyrics").fill(song.lyrics);
+  await page
+    .getByRole("button", { name: "Add to my songs" })
+    .click({ clickCount: taps });
+}

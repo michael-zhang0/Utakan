@@ -46,6 +46,21 @@ ever reaches the page's scripts.
 - **`light-dark()` in `globals.css` holds both versions of a color.** Pages use one name and
   the browser picks, so no page needs to know about dark mode.
 
+## Songs
+
+- **The database itself locks each song to its account.** Every table has row-level
+  security, and pages read songs with the owner's own session. The secret key is never used
+  for them, so a mistake in a page cannot open them to someone else.
+- **Each lyric line is a row of its own,** so that a saved word can point to its line.
+- **`add_song` saves a song and its lines together.** Two separate requests could leave a
+  song without lyrics if the second one failed.
+- **A pasted song is recognized by its text.** Tapping twice, or pasting it again, opens the
+  song that is there.
+- **Database errors are logged by their code only,** because their messages can quote
+  lyrics.
+- **The owner adds new tables by hand,** with the command in `docs/setup.md`. Doing it from
+  GitHub would mean storing a key there that can change the whole database.
+
 ## Agreed, not built yet
 
 - **Vercel** to put a copy online.
