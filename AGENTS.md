@@ -13,8 +13,13 @@ keys and one account. It is used mostly on a phone.
 ## Layout and commands
 
 - `src/app/`: pages and layout (Next.js App Router, strict TypeScript, Tailwind CSS).
+- `src/proxy.ts`: locks every page that it does not list as open to strangers. Pages and
+  actions for the owner also call `requireOwner` from `src/server/account.ts`.
+- `src/server/`: code that only runs on the server, such as anything that reads a setting.
+- `src/components/`: pieces that several pages share.
 - `src/**/*.test.tsx`: unit tests, next to the code they test (Vitest).
-- `tests/browser/`: tests in a real browser (Playwright). They need a build first.
+- `tests/browser/`: tests in a real browser (Playwright). They need a build and
+  `npx supabase start` first.
 - `npm run dev`, `npm test`, `npm run lint`, `npm run format`, `npm run typecheck`,
   `npm run build`, `npm run test:browser`.
 - Before changing Next.js code, read the matching guide in `node_modules/next/dist/docs/`.

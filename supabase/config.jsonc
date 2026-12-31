@@ -1,0 +1,42 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // A temporary Supabase for the browser tests and for trying the app on your own
+  // computer. The settings of a real project are in docs/setup.md.
+  "project_id": "utakan",
+
+  // Supabase normally uses ports from 54320. Linux also lends those to outgoing
+  // connections, so one is sometimes taken and the start fails. It never lends these.
+  "api": { "port": 24321 },
+  "db": { "port": 24322, "shadow_port": 24320 },
+  "local_smtp": { "port": 24324 },
+
+  "auth": {
+    "site_url": "http://127.0.0.1:3000",
+    "additional_redirect_urls": [
+      "http://127.0.0.1:3000/**",
+      "http://localhost:3000/**",
+      "http://localhost:3100/**",
+    ],
+    // Utakan's server creates the owner's account, so nobody can make one directly.
+    "enable_signup": false,
+    "minimum_password_length": 12,
+    // Much higher than in a real project, because the tests sign in many times a minute.
+    "rate_limit": {
+      "sign_in_sign_ups": 10000,
+      "token_refresh": 10000,
+      "token_verifications": 10000,
+    },
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "max_frequency": "1s",
+    },
+  },
+
+  // Utakan does not use these yet.
+  "analytics": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "studio": { "enabled": false },
+}
