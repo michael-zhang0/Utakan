@@ -6,11 +6,12 @@ import { BackLink } from "@/components/back-link";
 import { Problem, SubmitButton, TextArea, TextField } from "@/components/form";
 import { MainPage } from "@/components/main-page";
 import { checkPastedSong, type PastedFields } from "@/lib/pasted-song";
+import type { Track } from "@/lib/song-search";
 import { savePastedSong } from "./actions";
 
 type State = { fields?: PastedFields; problem?: string };
 
-export function PasteForm() {
+export function PasteForm({ found }: { found: Track | null }) {
   const router = useRouter();
   const [{ fields, problem }, submit, pending] = useActionState(save, {});
 
@@ -26,7 +27,10 @@ export function PasteForm() {
     const checked = checkPastedSong(fields);
     if (checked.problem) return { fields, problem: checked.problem };
     try {
-      const { id, problem } = await savePastedSong(fields);
+      const { id, problem } = await savePastedSong(
+        fields,
+        found && String(found.id),
+      );
       if (problem) return { fields, problem };
       router.push(`/songs/${id}`);
       return { fields };
@@ -43,7 +47,7 @@ export function PasteForm() {
     <form action={submit}>
       <MainPage
         title="Paste the lyrics"
-        above={<BackLink href="/">Songs</BackLink>}
+        above={<BackLink href="/songs/add">Search</BackLink>}
         below={
           <div className="mt-5 space-y-4.5 wide:text-lg">
             <TextField
@@ -52,7 +56,7 @@ export function PasteForm() {
               lang="ja"
               autoComplete="off"
               onCover
-              defaultValue={fields?.title}
+              defaultValue={fields?.title ?? found?.title}
             />
             <TextField
               label="Artist"
@@ -60,7 +64,7 @@ export function PasteForm() {
               lang="ja"
               autoComplete="off"
               onCover
-              defaultValue={fields?.artist}
+              defaultValue={fields?.artist ?? found?.artist}
             />
             <TextField
               label="YouTube link, if you have one"

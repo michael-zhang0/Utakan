@@ -61,6 +61,23 @@ ever reaches the page's scripts.
 - **The owner adds new tables by hand,** with the command in `docs/setup.md`. Doing it from
   GitHub would mean storing a key there that can change the whole database.
 
+## Finding songs
+
+- **Deezer gives titles and covers, LRCLIB gives lyrics.** Neither needs a key. In a test
+  with 20 songs, Deezer was better with romaji and LRCLIB with Japanese, so
+  `src/server/music.ts` asks both, and then asks each for what only the other one found.
+- **Lyrics are joined to a recording only if the lengths differ by 2 seconds or less.** A
+  live version has other timing, so its lines would light up at the wrong moment.
+- **Saving fetches the song again** instead of trusting what the page sends.
+- **Covers are never stored,** because Deezer does not allow it. Only the link and the
+  colors are saved, and the picture loads from Deezer each time. `next/image` would keep a
+  copy, so `Cover` uses a plain image.
+- **The cover's color becomes the page's color.** `sharp` reads the pixels once, on the
+  server. `coverShades` moves a color only as far as text on it needs to stay readable. A
+  nearly grey cover has no such color, so it uses the app's.
+- **The tests never contact either service.** `tests/browser/music-stand-in.mjs` answers
+  instead, with made-up songs.
+
 ## Agreed, not built yet
 
 - **Vercel** to put a copy online.

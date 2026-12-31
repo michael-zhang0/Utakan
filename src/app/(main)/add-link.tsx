@@ -9,7 +9,7 @@ export function AddLink({
 }) {
   return (
     <Link
-      href="/songs/paste"
+      href="/songs/add"
       className={`grid place-content-center justify-items-center gap-2.5 rounded-[18px] border-[1.5px] border-ink p-3 text-center font-bold ${className}`}
     >
       <Plus />

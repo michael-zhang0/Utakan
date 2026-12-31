@@ -122,11 +122,20 @@ export async function pasteSong(
   song: { title: string; artist: string; lyrics: string; youtube?: string },
   { taps = 1 } = {},
 ) {
-  await page.getByLabel("Title").fill(song.title);
-  await page.getByLabel("Artist").fill(song.artist);
+  await page.getByLabel("Title", { exact: true }).fill(song.title);
+  await page.getByLabel("Artist", { exact: true }).fill(song.artist);
   await page.getByLabel("YouTube link").fill(song.youtube ?? "");
   await page.getByLabel("Lyrics").fill(song.lyrics);
   await page
     .getByRole("button", { name: "Add to my songs" })
     .click({ clickCount: taps });
 }
+
+/** Answers the page's own requests for covers, so that it never contacts Deezer. */
+export const showCovers = (page: Page) =>
+  page.route("https://cdn-images.dzcdn.net/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path fill="#2140c4" d="M0 0h10v10H0z"/><path fill="#ffe08a" d="M0 7h10v3H0z"/></svg>',
+    }),
+  );
