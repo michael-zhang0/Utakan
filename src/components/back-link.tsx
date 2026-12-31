@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 /** For the `above` part of `MainPage`. */
 export function BackLink({
   href,
-  className = "wide:mb-4 wide:min-h-15 wide:rounded-full wide:border-[1.5px] wide:border-on-cover wide:pr-6.5 wide:pl-5 wide:text-xl wide:font-bold",
+  className = "wide:min-h-12 wide:max-w-[28vw] wide:shrink-0 wide:rounded-full wide:border-[1.5px] wide:border-on-cover wide:pr-6.5 wide:pl-5 wide:text-xl wide:font-bold",
   children,
 }: {
   href: string;

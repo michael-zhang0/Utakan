@@ -30,33 +30,48 @@ export function MainPage({
   twoColumns?: boolean;
   children: ReactNode;
 }) {
+  const titleSize = twoColumns
+    ? "wide:text-[clamp(60px,6.2vw,120px)]"
+    : below
+      ? "wide:line-clamp-2 wide:text-[clamp(26px,min(4.5vw,5.5dvh),64px)]"
+      : "wide:text-[clamp(36px,min(6.2vw,8dvh),110px)]";
+
   return (
     <div
       style={style}
       // `contents` lets `MainLayout` put the tabs between the header and the page.
       className={`min-h-dvh ${twoColumns ? "wide:grid wide:grid-cols-[calc(100%/3)_minmax(0,1fr)]" : "wide:contents"}`}
     >
+      {/* With the tabs, a header on top takes at most a quarter of the window's height. */}
       <header
-        className={`bg-cover px-5 pt-7 pb-6 text-on-cover ${twoColumns ? "" : "wide:order-first wide:flex wide:items-end wide:justify-between wide:gap-12 wide:px-10"}`}
+        className={`bg-cover px-5 pt-7 pb-6 text-on-cover ${twoColumns ? "" : "wide:order-first wide:flex wide:items-center wide:justify-between wide:gap-10 wide:px-10 wide:pt-[2.5dvh] wide:pb-[2dvh]"}`}
       >
-        <div className={twoColumns ? "wide:sticky wide:top-7" : "min-w-0"}>
-          {above}
-          <div
-            className={twoColumns ? "" : "wide:flex wide:items-end wide:gap-8"}
-          >
-            {cover}
-            <div className="min-w-0">
-              <div className="flex items-start justify-between gap-4">
-                <h1 className="min-w-0 font-ja text-[40px] leading-tight font-semibold text-balance wrap-anywhere wide:text-[clamp(60px,6.2vw,120px)]">
-                  {title}
-                </h1>
-                {beside}
-              </div>
-              {below}
+        <div
+          className={
+            twoColumns
+              ? "wide:sticky wide:top-7"
+              : "min-w-0 wide:flex wide:items-center wide:gap-7"
+          }
+        >
+          {above && (
+            <div className={twoColumns ? "wide:mb-4" : "wide:contents"}>
+              {above}
             </div>
+          )}
+          {cover}
+          <div className="min-w-0">
+            <div className="flex items-start justify-between gap-4">
+              <h1
+                className={`min-w-0 font-ja text-[40px] leading-tight font-semibold text-balance wrap-anywhere ${titleSize}`}
+              >
+                {title}
+              </h1>
+              {beside}
+            </div>
+            {below}
           </div>
         </div>
-        {aside && <div className="wide:w-[45%] wide:shrink-0">{aside}</div>}
+        {aside && <div className="wide:w-[38%] wide:shrink-0">{aside}</div>}
       </header>
       <main
         className={`px-5 pt-5 pb-30 wide:text-[clamp(18px,1.45vw,26px)] ${twoColumns ? "" : "wide:px-10 wide:pt-7 wide:pb-10"}`}

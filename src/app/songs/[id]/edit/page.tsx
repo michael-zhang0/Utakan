@@ -39,7 +39,7 @@ export default async function EditSongPage({
           <Cover
             cover={song.cover}
             size={500}
-            className="hidden w-[clamp(130px,12vw,240px)] shrink-0 rounded-[14px] wide:block"
+            className="hidden w-[16dvh] shrink-0 rounded-[14px] wide:block"
           />
         )
       }

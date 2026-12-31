@@ -61,14 +61,14 @@ export function CheckSong({
             <Cover
               cover={song.cover}
               size={500}
-              className="mb-3 w-37.5 shrink-0 wide:mb-0 wide:w-[clamp(130px,12vw,240px)] wide:rounded-[14px]"
+              className="mb-3 w-37.5 shrink-0 wide:mb-0 wide:w-[16dvh] wide:rounded-[14px]"
             />
           )
         }
         below={
           <p
             lang="ja"
-            className="mt-2 font-ja text-lg font-semibold wrap-anywhere wide:text-2xl"
+            className="mt-2 font-ja text-lg font-semibold wrap-anywhere wide:mt-0 wide:truncate wide:text-xl"
           >
             {song.artist}
           </p>
