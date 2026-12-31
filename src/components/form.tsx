@@ -16,7 +16,7 @@ export function TextField({
         id={input.name}
         required
         aria-describedby={hint && `${input.name}-hint`}
-        className="mt-1 h-12.5 w-full rounded-lg border-[1.5px] border-ink-soft px-3.5 text-base wide:h-18 wide:rounded-xl wide:px-4.5 wide:text-[1.2em]"
+        className="mt-1 h-12.5 w-full rounded-lg border-[1.5px] border-ink-soft px-3.5 text-base"
         {...input}
       />
       {hint && (
@@ -48,10 +48,7 @@ export function SubmitButton({
   children: ReactNode;
 }) {
   return (
-    <button
-      disabled={pending}
-      className={`${filledButton} wide:min-h-19 wide:w-full wide:text-[1.3em]`}
-    >
+    <button disabled={pending} className={`${filledButton} wide:w-full`}>
       {children}
     </button>
   );

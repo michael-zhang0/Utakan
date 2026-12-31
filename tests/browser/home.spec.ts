@@ -96,3 +96,14 @@ test("Japanese text uses the booklet font at weight 600", async ({ page }) => {
   });
   expect(loaded).toBe(true);
 });
+
+test("signing in needs no scrolling on a small laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/sign-in");
+
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  const pageHeight = await page.evaluate(
+    () => document.documentElement.scrollHeight,
+  );
+  expect(pageHeight).toBeLessThanOrEqual(600);
+});

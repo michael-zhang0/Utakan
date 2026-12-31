@@ -65,8 +65,7 @@ unless it is turned off in Settings.
   light and dark, so pages never check the mode themselves. Fill areas with `cover`, and
   use `cover-text` for colored text.
 - Below 900 pixels a page uses the phone layout. The `wide:` prefix is the computer layout.
-- Japanese text uses
-  `font-ja` at weight 600 and has `lang="ja"`.
+- Japanese text uses `font-ja` at weight 600 and has `lang="ja"`.
 - Buttons are rounded and float over the page. Lyric lines are all the same size.
 - Avoid the generic AI look: no gradients, glass effects, shadows, glows, emoji, sparkle
   icons, rows of feature cards or slogans. No pure white page background.
