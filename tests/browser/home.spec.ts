@@ -54,6 +54,18 @@ for (const [screen, open] of Object.entries(screens)) {
         () => document.documentElement.scrollWidth,
       );
       expect(pageWidth, name).toBeLessThanOrEqual(width);
+
+      // Vertical text can stick out of its panel without making the page wider.
+      const panel = (await page.getByRole("banner").boundingBox())!;
+      for (const text of await page
+        .getByRole("banner")
+        .locator("p, h1")
+        .all()) {
+        const box = (await text.boundingBox())!;
+        expect(box.x + box.width, `${name} panel`).toBeLessThanOrEqual(
+          panel.x + panel.width,
+        );
+      }
     }
 
     await page.setViewportSize({ width: 320, height: 568 });

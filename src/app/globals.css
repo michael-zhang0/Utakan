@@ -2,21 +2,101 @@
 
 /* The lyric booklet look. Tailwind's own colors and fonts are switched off, so
    only the names below exist: text-ink works, text-purple-500 does not. */
-@theme {
+@theme inline {
   --color-*: initial;
-  --color-paper: #f5f6f6;
-  --color-ink: #15171c;
-  --color-ink-soft: #545a66;
-  --color-cover: #2140c4;
-  --color-on-cover: #ffffff;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-cover: var(--cover);
+  --color-on-cover: var(--on-cover);
+  --color-cover-text: var(--cover-text);
+  --color-bar: var(--bar);
+  --color-on-bar: var(--on-bar);
+  --color-bubble: var(--bubble);
+  --color-on-bubble: var(--on-bubble);
+  --color-switch-off: var(--switch-off);
 
   --font-*: initial;
   --font-ja: var(--font-shippori), "Hiragino Mincho ProN", "Yu Mincho", serif;
   --font-ui: var(--font-zen-kaku), "Hiragino Sans", "Yu Gothic", sans-serif;
+
+  /* From this width on, pages use the computer layout. */
+  --breakpoint-wide: 56.25rem;
+}
+
+/* light-dark(on a light page, on a dark page) */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f5f6f6, #16181d);
+  --ink: light-dark(#15171c, #eceef1);
+  --ink-soft: light-dark(#545a66, #a9afba);
+  --line: light-dark(#c9cdd4, #3a3e48);
+  --on-cover: #15171c;
+  --cover-text: light-dark(var(--cover-deep), var(--cover));
+  --bar: light-dark(#15171c, #30343f);
+  --on-bar: #ffffff;
+  --bubble: light-dark(#ffffff, #eceef1);
+  --on-bubble: light-dark(#15171c, #16181d);
+  --switch-off: light-dark(#c9cdd4, #747b89);
+}
+
+:root[data-dark="off"] {
+  color-scheme: light;
+}
+
+/* The themes, also listed in src/lib/look.ts. `cover` fills areas, and `cover-deep` is
+   for text on light paper, where the pastel would be too pale to read. */
+[data-theme="blue"] {
+  --cover: #9fb8f2;
+  --cover-deep: #4a63a1;
+}
+[data-theme="sky"] {
+  --cover: #85c4e5;
+  --cover-deep: #186d91;
+}
+[data-theme="mint"] {
+  --cover: #93d3cb;
+  --cover-deep: #247b70;
+}
+[data-theme="green"] {
+  --cover: #91cb9c;
+  --cover-deep: #2d7240;
+}
+[data-theme="olive"] {
+  --cover: #b8c67f;
+  --cover-deep: #5f6c12;
+}
+[data-theme="yellow"] {
+  --cover: #e8c76e;
+  --cover-deep: #815f00;
+}
+[data-theme="orange"] {
+  --cover: #e9ac76;
+  --cover-deep: #955609;
+}
+[data-theme="coral"] {
+  --cover: #ec9a8f;
+  --cover-deep: #a14b42;
+}
+[data-theme="pink"] {
+  --cover: #e79cb9;
+  --cover-deep: #994b6c;
+}
+[data-theme="purple"] {
+  --cover: #c0a4e1;
+  --cover-deep: #775899;
 }
 
 body {
-  background-color: var(--color-paper);
-  color: var(--color-ink);
+  background-color: var(--paper);
+  color: var(--ink);
   font-family: var(--font-ui);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
 }

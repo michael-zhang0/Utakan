@@ -114,6 +114,9 @@ test("someone who is signed out cannot change the look", async ({
 
   await page.getByRole("button", { name: "Mint" }).click();
 
+  await expect(page.getByText(/could not be saved/)).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
+  await page.reload();
   await expectSignInPage(page);
   expect(await context.cookies()).toHaveLength(0);
 });

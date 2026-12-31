@@ -36,6 +36,16 @@ ever reaches the page's scripts.
 - **The browser tests use a real, temporary Supabase** because the risky parts are in how
   it behaves. They refuse to run against any address that is not on the same computer.
 
+## Colors and dark mode
+
+- **The choice is saved in a cookie on each device.** It needs no database table, and the
+  sign-in page can use it too. The server reads it before sending a page, so the wrong
+  color never flashes first. Sharing it between devices can come with the first tables.
+- **Each theme has two colors.** The pastel fills areas. It is too pale for text on light
+  paper, so a deeper partner does that. A test checks that all of them stay readable.
+- **`light-dark()` in `globals.css` holds both versions of a color.** Pages use one name and
+  the browser picks, so no page needs to know about dark mode.
+
 ## Agreed, not built yet
 
 - **Vercel** to put a copy online.

@@ -2,8 +2,15 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { sessionFromCookies } from "@/server/account";
+import type { Look } from "@/lib/look";
+import { requireOwner, sessionFromCookies } from "@/server/account";
+import { writeLook } from "@/server/look";
 import { sessionCookie } from "@/server/supabase";
+
+export async function saveLook(look: Look) {
+  await requireOwner();
+  await writeLook(look);
+}
 
 /** Signs out this device only. */
 export async function signOut() {

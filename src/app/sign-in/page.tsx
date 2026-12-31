@@ -27,8 +27,8 @@ export default async function SignInPage({
         </p>
       )}
       <p className="mt-10 text-ink-soft">
-        Utakan uses one sign-in cookie to keep you signed in. It does not track
-        you.
+        Utakan uses two cookies: one keeps you signed in and one remembers your
+        colors. Neither tracks you.
       </p>
     </Screen>
   );

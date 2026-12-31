@@ -1,3 +1,4 @@
+import { filledButton } from "./button";
 import { Screen } from "./screen";
 
 export function DatabaseUnreachable() {
@@ -16,12 +17,16 @@ export function DatabaseUnreachable() {
           </p>
           <a
             href="https://supabase.com/dashboard"
-            className="inline-flex min-h-11 items-center text-cover underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-cover-text underline underline-offset-4"
           >
             Open Supabase
           </a>
         </div>
-        <p>Otherwise, wait a minute and load this page again.</p>
+        <p>Otherwise, wait a minute and try again.</p>
+        {/* Loads the address that was asked for, whichever page this stands in for. */}
+        <a href="" className={filledButton}>
+          Try again
+        </a>
       </div>
     </Screen>
   );

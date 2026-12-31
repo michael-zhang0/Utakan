@@ -58,9 +58,14 @@ Before asking, check that the package is real and is the one its project publish
 ## Look and feel
 
 The design is a Japanese lyric booklet: cool white paper, black mincho type and one cover
-color.
+color. The owner picks that color from ten pastel themes. Dark mode follows the device
+unless it is turned off in Settings.
 
-- Use only the colors and fonts named in `src/app/globals.css`. Japanese text uses
+- Use only the colors and fonts named in `src/app/globals.css`. Every color there works in
+  light and dark, so pages never check the mode themselves. Fill areas with `cover`, and
+  use `cover-text` for colored text.
+- Below 900 pixels a page uses the phone layout. The `wide:` prefix is the computer layout.
+- Japanese text uses
   `font-ja` at weight 600 and has `lang="ja"`.
 - Buttons are rounded and float over the page. Lyric lines are all the same size.
 - Avoid the generic AI look: no gradients, glass effects, shadows, glows, emoji, sparkle
