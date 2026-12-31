@@ -182,31 +182,51 @@ test("Settings opens from Songs on a phone, and leads back", async ({
   await expectSignedIn(page);
 });
 
-test("on a computer the panel ends between Songs and Learn", async ({
+test("on a computer the header is across the top of every page", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  const expectHeader = async (path: string) => {
+    const header = (await page.getByRole("banner").boundingBox())!;
+    expect(header, path).toMatchObject({ x: 0, y: 0, width: 1280 });
+    expect(header.height, path).toBeLessThan(300);
+  };
+  await expectHeader("/sign-in");
+
+  await signIn(page);
+  await expectSignedIn(page);
+  for (const path of [
+    "/",
+    "/learn",
+    "/known",
+    "/settings",
+    "/songs/add",
+    "/songs/paste",
+  ]) {
+    await page.goto(path);
+    await expectHeader(path);
+  }
+});
+
+test("on a computer the tabs sit under the title and stay when scrolling", async ({
   page,
 }) => {
   await signIn(page);
   await expectSignedIn(page);
-  const box = async (name: string) =>
-    (await page
-      .getByRole("link", { name })
-      .filter({ visible: true })
-      .boundingBox())!;
+  await page.setViewportSize({ width: 1280, height: 300 });
+  await page.goto("/settings");
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  const top = async () => (await tabs.boundingBox())!.y;
 
-  for (const width of [900, 1280, 1920]) {
-    await page.setViewportSize({ width, height: 800 });
-    const panel = (await page.getByRole("banner").boundingBox())!;
-    const [songs, learn, settings] = [
-      await box("Songs"),
-      await box("Learn"),
-      await box("Settings"),
-    ];
-    const edge = panel.x + panel.width;
-    expect(edge - (songs.x + songs.width)).toBeCloseTo(learn.x - edge, 0);
-    expect(learn.x - edge).toBeGreaterThan(10);
-    expect(settings.y).toBeLessThan(100);
-    expect(settings.x + settings.width).toBeGreaterThan(width - 40);
-  }
+  const header = (await page.getByRole("banner").boundingBox())!;
+  const main = (await page.getByRole("main").boundingBox())!;
+  expect(await top()).toBeCloseTo(header.height, 0);
+  expect(main.y).toBeGreaterThan(header.height);
+  await expect(tabs).toHaveCSS("background-color", blue);
+
+  await page.mouse.move(600, 250);
+  await page.mouse.wheel(0, 1000);
+  await expect.poll(top).toBe(0);
 });
 
 test("on a phone the theme color is behind the title of every page", async ({
