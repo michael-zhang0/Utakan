@@ -39,7 +39,7 @@ test("a pasted song opens on its own page and is first in Songs", async ({
   await page.getByRole("link", { name: "Add a song" }).click();
   await pasteSong(page, { title: "Lantern", artist: "駅前合唱団", lyrics });
   await page.getByRole("link", { name: "Songs" }).click();
-  await expect(cards(page)).toHaveText([/Lantern/, /散歩/, /Add a song/]);
+  await expect(cards(page)).toHaveText([/Add a song/, /Lantern/, /散歩/]);
 });
 
 test("timing codes are not shown, and the YouTube link is kept", async ({
@@ -159,4 +159,35 @@ test("a signed-out visitor sees no song and cannot add one", async ({
     await page.goto(address);
     await expectSignInPage(page);
   }
+});
+
+test("Songs can be a grid or a list, and the device remembers which", async ({
+  page,
+}) => {
+  await page.goto("/songs/paste");
+  await pasteSong(page, { title: "散歩", artist: "駅前合唱団", lyrics });
+  await expect(page.getByRole("heading", { name: "散歩" })).toBeVisible();
+  await page.getByRole("link", { name: "Songs" }).click();
+  const height = async () => (await cards(page).last().boundingBox())!.height;
+  await expect(page.getByRole("button", { name: "Grid" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(await height()).toBeGreaterThan(150);
+
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: "List" }).click();
+  await (await saved).finished();
+  await page.reload();
+  await expect(cards(page).first()).toHaveText("Add a song");
+
+  await expect(page.getByRole("button", { name: "List" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(await height()).toBeLessThan(110);
+  await cards(page).last().click();
+  await expect(page.getByRole("heading", { name: "散歩" })).toBeVisible();
 });

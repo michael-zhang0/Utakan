@@ -43,7 +43,6 @@ export function PasteForm() {
     <form action={submit}>
       <MainPage
         title="Paste the lyrics"
-        onComputer="subpage"
         above={<BackLink href="/">Songs</BackLink>}
         below={
           <div className="mt-5 space-y-4.5 wide:text-lg">

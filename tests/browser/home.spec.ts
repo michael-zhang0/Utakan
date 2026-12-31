@@ -58,6 +58,11 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
     await openSong(page);
     await page.goto("/");
   },
+  "songs as a list": async (page) => {
+    await openSong(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "List" }).click();
+  },
   learn: (page) => openAsOwner(page, "/learn"),
   known: (page) => openAsOwner(page, "/known"),
   settings: (page) => openAsOwner(page, "/settings"),

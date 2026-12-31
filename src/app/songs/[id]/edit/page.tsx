@@ -20,7 +20,6 @@ export default async function EditSongPage({
   return (
     <MainPage
       title="Edit song"
-      onComputer="subpage"
       above={
         <BackLink href={`/songs/${song.id}`}>
           <span lang="ja" className="truncate font-ja font-semibold">

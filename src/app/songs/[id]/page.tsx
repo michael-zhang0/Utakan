@@ -22,7 +22,6 @@ export default async function SongPage({
 
   return (
     <MainPage
-      onComputer="subpage"
       title={<span lang="ja">{song.title}</span>}
       above={<BackLink href="/">Songs</BackLink>}
       below={
