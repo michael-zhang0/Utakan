@@ -16,8 +16,9 @@ const buttonColors = (isCurrent: boolean) =>
   isCurrent ? "wide:bg-ink wide:text-paper" : "wide:bg-paper wide:text-ink";
 
 /**
- * On a phone, a pill with a bubble that slides to the current page. On a computer, a
- * row of buttons that also has Settings, which a phone opens from Songs instead.
+ * On a phone, a pill with a bubble that slides to the current page. On a computer, three
+ * buttons that each fill a third of the width, and Settings in the top right corner. A
+ * phone opens Settings from Songs instead.
  */
 export function MainNav() {
   const pathname = usePathname();
@@ -32,7 +33,7 @@ export function MainNav() {
   return (
     <nav
       aria-label="Main"
-      className={`fixed bottom-4.5 left-1/2 z-10 grid h-16 w-[min(350px,calc(100%-40px))] -translate-x-1/2 grid-cols-3 rounded-full bg-bar p-1.5 wide:pointer-events-none wide:bottom-3.5 wide:h-auto wide:w-[calc(100%-24px)] wide:grid-cols-[repeat(3,1fr)_60px] wide:gap-3 wide:bg-transparent wide:p-0 ${pathname === "/settings" ? "max-wide:hidden" : ""}`}
+      className={`fixed bottom-4.5 left-1/2 z-10 grid h-16 w-[min(350px,calc(100%-40px))] -translate-x-1/2 grid-cols-3 rounded-full bg-bar p-1.5 wide:pointer-events-none wide:bottom-5 wide:left-0 wide:h-auto wide:w-full wide:translate-none wide:bg-transparent wide:p-0 ${pathname === "/settings" ? "max-wide:hidden" : ""}`}
     >
       <span
         aria-hidden
@@ -45,7 +46,7 @@ export function MainNav() {
           href={href}
           onNavigate={() => setTapped({ on: pathname, href })}
           aria-current={href === pathname ? "page" : undefined}
-          className={`relative grid place-items-center rounded-full transition-colors focus-visible:-outline-offset-5 focus-visible:outline-current motion-reduce:transition-none wide:pointer-events-auto wide:focus-visible:outline-offset-2 wide:focus-visible:outline-ink ${index === bubble ? "font-bold text-on-bubble" : "text-on-bar"} ${button} ${buttonColors(href === pathname)}`}
+          className={`relative grid place-items-center rounded-full transition-colors wide:mx-5 focus-visible:-outline-offset-5 focus-visible:outline-current motion-reduce:transition-none wide:pointer-events-auto wide:focus-visible:outline-offset-2 wide:focus-visible:outline-ink ${index === bubble ? "font-bold text-on-bubble" : "text-on-bar"} ${button} ${buttonColors(href === pathname)}`}
         >
           {name}
         </Link>
@@ -54,7 +55,7 @@ export function MainNav() {
         href="/settings"
         aria-label="Settings"
         aria-current={pathname === "/settings" ? "page" : undefined}
-        className={`hidden place-items-center wide:pointer-events-auto wide:grid ${button} ${buttonColors(pathname === "/settings")}`}
+        className={`fixed top-5 right-5 hidden size-15 place-items-center wide:pointer-events-auto wide:grid ${button} ${buttonColors(pathname === "/settings")}`}
       >
         <svg
           width="34"

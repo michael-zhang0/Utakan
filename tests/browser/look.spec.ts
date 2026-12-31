@@ -181,3 +181,30 @@ test("Settings opens from Songs on a phone, and leads back", async ({
   await page.getByRole("link", { name: "Songs" }).click();
   await expectSignedIn(page);
 });
+
+test("on a computer the panel ends between Songs and Learn", async ({
+  page,
+}) => {
+  await signIn(page);
+  await expectSignedIn(page);
+  const box = async (name: string) =>
+    (await page
+      .getByRole("link", { name })
+      .filter({ visible: true })
+      .boundingBox())!;
+
+  for (const width of [900, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const panel = (await page.getByRole("banner").boundingBox())!;
+    const [songs, learn, settings] = [
+      await box("Songs"),
+      await box("Learn"),
+      await box("Settings"),
+    ];
+    const edge = panel.x + panel.width;
+    expect(edge - (songs.x + songs.width)).toBeCloseTo(learn.x - edge, 0);
+    expect(learn.x - edge).toBeGreaterThan(10);
+    expect(settings.y).toBeLessThan(100);
+    expect(settings.x + settings.width).toBeGreaterThan(width - 40);
+  }
+});
