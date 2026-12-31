@@ -68,7 +68,7 @@ export async function signIn(
 }
 
 export async function expectSignedIn(page: Page) {
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Songs" })).toBeVisible();
   await expect(page).toHaveURL("/");
 }
 

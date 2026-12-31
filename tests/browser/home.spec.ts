@@ -21,16 +21,23 @@ async function openLinkFromEmail(page: Page, path: string) {
   await page.goto(await linkFromEmail());
 }
 
+async function openAsOwner(page: Page, path: string) {
+  await createAccount();
+  await signIn(page);
+  await expectSignedIn(page);
+  await page.goto(path);
+}
+
 const screens: Record<string, (page: Page) => Promise<unknown>> = {
   "sign-up": (page) => page.goto("/sign-up"),
   "sign-in": (page) => page.goto("/sign-in"),
   reset: (page) => page.goto("/forgot-password"),
   "choose-password": (page) => openLinkFromEmail(page, "/sign-up"),
-  first: async (page) => {
-    await createAccount();
-    await signIn(page);
-    await expectSignedIn(page);
-  },
+  songs: (page) => openAsOwner(page, "/"),
+  learn: (page) => openAsOwner(page, "/learn"),
+  known: (page) => openAsOwner(page, "/known"),
+  settings: (page) => openAsOwner(page, "/settings"),
+  "not found": (page) => openAsOwner(page, "/no-such-page"),
   "database problem": (page) => page.goto(unreachableUrl),
   "missing setting": (page) => page.goto(incompleteUrl),
 };
@@ -52,6 +59,7 @@ for (const [screen, open] of Object.entries(screens)) {
     await page.setViewportSize({ width: 320, height: 568 });
     for (const target of await page
       .locator("button, input:not([type=hidden]), a")
+      .filter({ visible: true })
       .all()) {
       const box = await target.boundingBox();
       expect(box!.height, await target.innerText()).toBeGreaterThanOrEqual(44);
@@ -60,9 +68,7 @@ for (const [screen, open] of Object.entries(screens)) {
 }
 
 test("Japanese text uses the booklet font at weight 600", async ({ page }) => {
-  await createAccount();
-  await signIn(page);
-  await expectSignedIn(page);
+  await page.goto("/sign-in");
 
   const japanese = page.locator('[lang="ja"]').first();
   await expect(japanese).toHaveCSS("font-weight", "600");

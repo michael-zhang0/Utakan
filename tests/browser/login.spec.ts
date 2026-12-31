@@ -29,7 +29,14 @@ const linkOnItsWay = /If this is the owner’s email, a link is on its way/;
 test.beforeEach(startFresh);
 
 test.describe("strangers", () => {
-  for (const path of ["/", "/songs/1", "/anything.json"]) {
+  for (const path of [
+    "/",
+    "/learn",
+    "/known",
+    "/settings",
+    "/songs/1",
+    "/anything.json",
+  ]) {
     test(`are sent from ${path} to sign-in`, async ({ page }) => {
       await page.goto(path);
 
@@ -243,6 +250,7 @@ test.describe("signing in", () => {
     await signIn(other);
     await expectSignedIn(other);
 
+    await page.goto("/settings");
     await page.getByRole("button", { name: "Sign out" }).click();
     await expectSignInPage(page);
     expect(await sessionCookies(context)).toHaveLength(0);
