@@ -21,16 +21,23 @@ async function openLinkFromEmail(page: Page, path: string) {
   await page.goto(await linkFromEmail());
 }
 
+async function openAsOwner(page: Page, path: string) {
+  await createAccount();
+  await signIn(page);
+  await expectSignedIn(page);
+  await page.goto(path);
+}
+
 const screens: Record<string, (page: Page) => Promise<unknown>> = {
   "sign-up": (page) => page.goto("/sign-up"),
   "sign-in": (page) => page.goto("/sign-in"),
   reset: (page) => page.goto("/forgot-password"),
   "choose-password": (page) => openLinkFromEmail(page, "/sign-up"),
-  first: async (page) => {
-    await createAccount();
-    await signIn(page);
-    await expectSignedIn(page);
-  },
+  songs: (page) => openAsOwner(page, "/"),
+  learn: (page) => openAsOwner(page, "/learn"),
+  known: (page) => openAsOwner(page, "/known"),
+  settings: (page) => openAsOwner(page, "/settings"),
+  "not found": (page) => openAsOwner(page, "/no-such-page"),
   "database problem": (page) => page.goto(unreachableUrl),
   "missing setting": (page) => page.goto(incompleteUrl),
 };
@@ -47,11 +54,24 @@ for (const [screen, open] of Object.entries(screens)) {
         () => document.documentElement.scrollWidth,
       );
       expect(pageWidth, name).toBeLessThanOrEqual(width);
+
+      // Vertical text can stick out of its panel without making the page wider.
+      const panel = (await page.getByRole("banner").boundingBox())!;
+      for (const text of await page
+        .getByRole("banner")
+        .locator("p, h1")
+        .all()) {
+        const box = (await text.boundingBox())!;
+        expect(box.x + box.width, `${name} panel`).toBeLessThanOrEqual(
+          panel.x + panel.width,
+        );
+      }
     }
 
     await page.setViewportSize({ width: 320, height: 568 });
     for (const target of await page
       .locator("button, input:not([type=hidden]), a")
+      .filter({ visible: true })
       .all()) {
       const box = await target.boundingBox();
       expect(box!.height, await target.innerText()).toBeGreaterThanOrEqual(44);
@@ -60,9 +80,7 @@ for (const [screen, open] of Object.entries(screens)) {
 }
 
 test("Japanese text uses the booklet font at weight 600", async ({ page }) => {
-  await createAccount();
-  await signIn(page);
-  await expectSignedIn(page);
+  await page.goto("/sign-in");
 
   const japanese = page.locator('[lang="ja"]').first();
   await expect(japanese).toHaveCSS("font-weight", "600");
@@ -77,4 +95,15 @@ test("Japanese text uses the booklet font at weight 600", async ({ page }) => {
     );
   });
   expect(loaded).toBe(true);
+});
+
+test("signing in needs no scrolling on a small laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/sign-in");
+
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  const pageHeight = await page.evaluate(
+    () => document.documentElement.scrollHeight,
+  );
+  expect(pageHeight).toBeLessThanOrEqual(600);
 });

@@ -3,8 +3,8 @@
 Learn kanji from Japanese songs you love. Synced lyrics, furigana that disappears as you
 learn, and spaced-repetition flashcards. Self-hosted.
 
-**Status:** just started. You can create your account and sign in. None of the features
-above exist yet.
+**Status:** just started. You can create your account, sign in and choose your colors.
+None of the features above exist yet.
 
 ## Run your own copy
 

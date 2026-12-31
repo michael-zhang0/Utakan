@@ -1,0 +1,225 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  createAccount,
+  expectSignedIn,
+  expectSignInPage,
+  signIn,
+  startFresh,
+} from "./helpers";
+
+const paper = { light: "rgb(245, 246, 246)", dark: "rgb(22, 24, 29)" };
+const mint = "rgb(147, 211, 203)";
+const blue = "rgb(159, 184, 242)";
+
+const expectPaper = (page: Page, mode: keyof typeof paper) =>
+  expect(page.locator("body")).toHaveCSS("background-color", paper[mode]);
+const expectPanel = (page: Page, color: string) =>
+  expect(page.getByRole("banner")).toHaveCSS("background-color", color);
+
+/** Waits until the server has answered, so that a reload shows what was saved. */
+async function clickAndSave(
+  page: Page,
+  role: "button" | "switch",
+  name: string,
+) {
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "POST",
+  );
+  await page.getByRole(role, { name }).click();
+  await (await saved).finished();
+}
+
+test.beforeEach(async () => {
+  await startFresh();
+  await createAccount();
+});
+
+test("a color is still there after a reload and after signing out", async ({
+  page,
+}) => {
+  await signIn(page);
+  await expectSignedIn(page);
+  await page.goto("/settings");
+  await clickAndSave(page, "button", "Mint");
+  await expect(page.getByRole("button", { name: "Mint" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Mint" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Already in the page that the server sends, so no other color flashes first.
+  expect(await (await page.request.get("/settings")).text()).toMatch(
+    /<html[^>]*data-theme="mint"/,
+  );
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expectSignInPage(page);
+  await expectPanel(page, mint);
+});
+
+test("dark mode follows the device until it is turned off", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await signIn(page);
+  await expectSignedIn(page);
+  await expectPaper(page, "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectPaper(page, "light");
+
+  await page.goto("/settings");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await clickAndSave(page, "switch", "Dark mode");
+  await expectPaper(page, "light");
+  await page.reload();
+  await expectPaper(page, "light");
+  await expect(page.getByRole("switch", { name: "Dark mode" })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+});
+
+test("a look that could not be saved goes back and says so", async ({
+  page,
+}) => {
+  await signIn(page);
+  await expectSignedIn(page);
+  await page.goto("/settings");
+  await page.route("/settings", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+
+  await page.getByRole("button", { name: "Mint" }).click();
+
+  await expect(page.getByText(/could not be saved/)).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
+  await expect(page.getByRole("button", { name: "Blue" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("someone who is signed out cannot change the look", async ({
+  page,
+  context,
+}) => {
+  await signIn(page);
+  await expectSignedIn(page);
+  await page.goto("/settings");
+  await context.clearCookies();
+
+  await page.getByRole("button", { name: "Mint" }).click();
+
+  await expect(page.getByText(/could not be saved/)).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
+  await page.reload();
+  await expectSignInPage(page);
+  expect(await context.cookies()).toHaveLength(0);
+});
+
+test("an edited look cookie gives the look of a new device", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: "utakan-look",
+      value: 'beige"><script>.light',
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
+  await page.goto("/sign-in");
+
+  await expectPanel(page, blue);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
+});
+
+test("the navigation opens each page, on a phone and on a computer", async ({
+  page,
+}) => {
+  await signIn(page);
+  await expectSignedIn(page);
+  const titles = {
+    Learn: "Learn",
+    Known: "Words you know",
+    Settings: "Settings",
+    Songs: "Songs",
+  };
+  for (const [width, names] of [
+    [390, ["Learn", "Known", "Songs"]],
+    [1280, ["Learn", "Known", "Settings", "Songs"]],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const name of names) {
+      const link = page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name });
+      await link.click();
+      await expect(link).toHaveAttribute("aria-current", "page");
+      await expect(
+        page.getByRole("heading", { level: 1, name: titles[name] }),
+      ).toBeVisible();
+    }
+  }
+});
+
+test("Settings opens from Songs on a phone, and leads back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await expectSignedIn(page);
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  await page.getByRole("link", { name: "Songs" }).click();
+  await expectSignedIn(page);
+});
+
+test("on a computer the panel ends between Songs and Learn", async ({
+  page,
+}) => {
+  await signIn(page);
+  await expectSignedIn(page);
+  const box = async (name: string) =>
+    (await page
+      .getByRole("link", { name })
+      .filter({ visible: true })
+      .boundingBox())!;
+
+  for (const width of [900, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const panel = (await page.getByRole("banner").boundingBox())!;
+    const [songs, learn, settings] = [
+      await box("Songs"),
+      await box("Learn"),
+      await box("Settings"),
+    ];
+    const edge = panel.x + panel.width;
+    expect(edge - (songs.x + songs.width)).toBeCloseTo(learn.x - edge, 0);
+    expect(learn.x - edge).toBeGreaterThan(10);
+    expect(settings.y).toBeLessThan(100);
+    expect(settings.x + settings.width).toBeGreaterThan(width - 40);
+  }
+});
+
+test("on a phone the theme color is behind the title of every page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await expectSignedIn(page);
+
+  for (const path of ["/", "/learn", "/known", "/settings"]) {
+    await page.goto(path);
+    await expectPanel(page, blue);
+    const panel = await page.getByRole("banner").boundingBox();
+    expect(panel, path).toMatchObject({ x: 0, y: 0, width: 390 });
+  }
+});

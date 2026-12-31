@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { filledButton } from "./button";
 
 export function TextField({
   label,
@@ -15,7 +16,7 @@ export function TextField({
         id={input.name}
         required
         aria-describedby={hint && `${input.name}-hint`}
-        className="mt-1 h-12 w-full rounded-lg border border-ink-soft px-3 text-base"
+        className="mt-1 h-12.5 w-full rounded-lg border-[1.5px] border-ink-soft px-3.5 text-base"
         {...input}
       />
       {hint && (
@@ -47,10 +48,7 @@ export function SubmitButton({
   children: ReactNode;
 }) {
   return (
-    <button
-      disabled={pending}
-      className="min-h-12 rounded-full bg-cover px-8 text-on-cover disabled:opacity-60"
-    >
+    <button disabled={pending} className={`${filledButton} wide:w-full`}>
       {children}
     </button>
   );
@@ -70,7 +68,7 @@ export function TextLink({
   return (
     <Link
       href={href}
-      className="inline-flex min-h-11 items-center text-cover underline underline-offset-4"
+      className="inline-flex min-h-11 items-center text-cover-text underline underline-offset-4"
     >
       {children}
     </Link>
