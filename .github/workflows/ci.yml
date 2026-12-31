@@ -45,7 +45,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
       # A temporary Supabase that only exists during this job. Its keys open nothing else.
-      - run: npx supabase start --exclude postgres-meta,postgrest,supavisor,imgproxy,vector
+      - run: npx supabase start --exclude postgres-meta,supavisor,imgproxy,vector
         env:
           DO_NOT_TRACK: 1
       - run: npm run test:browser

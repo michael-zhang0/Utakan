@@ -48,6 +48,8 @@ export function sessionClient(cookies: CookieMethodsServer) {
   return createServerClient(url, publishableKey, {
     cookieOptions,
     cookies,
+    // `fetchOrFail` decides how long to wait. Trying again would add up to half a minute.
+    db: { retry: false },
     global: { fetch: fetchOrFail },
   });
 }

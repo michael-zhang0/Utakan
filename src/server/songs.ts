@@ -1,0 +1,87 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import type { Song } from "@/lib/pasted-song";
+import { sessionFromCookies } from "./account";
+
+/** `outdated` means that the newest tables were never added, see docs/setup.md. */
+export type DatabaseProblem = "unreachable" | "outdated";
+type Answer<T> =
+  { data: T; problem?: never } | { data?: never; problem: DatabaseProblem };
+
+export type SongCard = { id: string; title: string; artist: string };
+export type SavedSong = SongCard & {
+  youtube_id: string | null;
+  lines: { id: string; text: string; new_verse: boolean }[];
+};
+
+// What the database answers when it does not know a table or a function.
+const unknownNames = ["PGRST202", "PGRST205", "42P01", "42883"];
+
+function read<T>({
+  data,
+  error,
+}: {
+  data: unknown;
+  error: { code: string } | null;
+}): Answer<T> {
+  if (!error) return { data: data as T };
+  if (unknownNames.includes(error.code)) return { problem: "outdated" };
+  // There is only a code if the database answered.
+  if (!error.code) return { problem: "unreachable" };
+  // Its message can contain lyrics, and errors end up in the logs.
+  throw new Error(`The database refused with code ${error.code}`);
+}
+
+const isId = (text: string) =>
+  /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(text);
+
+export async function listSongs() {
+  const supabase = await sessionFromCookies();
+  return read<SongCard[]>(
+    await supabase
+      .from("songs")
+      .select("id, title, artist")
+      .order("added_at", { ascending: false }),
+  );
+}
+
+/** Null if there is no such song. */
+export async function findSong(id: string): Promise<Answer<SavedSong | null>> {
+  if (!isId(id)) return { data: null };
+  const supabase = await sessionFromCookies();
+  return read(
+    await supabase
+      .from("songs")
+      .select("id, title, artist, youtube_id, lines(id, text, new_verse)")
+      .eq("id", id)
+      .order("position", { referencedTable: "lines" })
+      .maybeSingle(),
+  );
+}
+
+/** Gives the id of the new song, or of the same one if it was pasted before. */
+export async function addPastedSong({ title, artist, youtubeId, lines }: Song) {
+  const supabase = await sessionFromCookies();
+  return read<string>(
+    await supabase.rpc("add_song", {
+      title,
+      artist,
+      source: "pasted",
+      source_id: createHash("sha256")
+        .update(JSON.stringify([title, artist, lines]))
+        .digest("hex"),
+      youtube_id: youtubeId,
+      lines: lines.map(({ text, startMs, newVerse }) => ({
+        text,
+        start_ms: startMs,
+        new_verse: newVerse,
+      })),
+    }),
+  );
+}
+
+export async function deleteSong(id: string): Promise<Answer<null>> {
+  if (!isId(id)) return { data: null };
+  const supabase = await sessionFromCookies();
+  return read(await supabase.from("songs").delete().eq("id", id));
+}

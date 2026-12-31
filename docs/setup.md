@@ -16,7 +16,7 @@ because Supabase's built-in email only reaches the people who own the project.
 
 While creating each one, choose these under **Data access**:
 
-- **Enable Data API**: on. Utakan will use it to save songs and kanji.
+- **Enable Data API**: on. Utakan uses it to save your songs.
 - **Grant API access to new tables automatically**: off. Each table is then opened on
   purpose, never by accident.
 - **Enable RLS on new tables automatically**: on. New tables start out locked.
@@ -40,7 +40,30 @@ Then do the following in **both** projects:
 `YOUR-TEAM` is the last part of a test version's address, just before `.vercel.app`. For
 `utakan-git-my-change-example-team.vercel.app` it is `example-team`.
 
-## 2. Add the settings
+## 2. Create the tables
+
+Your database starts empty. This step adds the tables for songs and lyrics. You need
+[Node.js](https://nodejs.org/) 24 and Utakan's code on your computer, with `npm ci` run once
+inside its folder.
+
+1. In that folder, run `npx supabase login`. It opens your browser, where you allow it. It
+   stays signed in, so you do this only once.
+2. Find the **Project ID** of `utakan-test` in Supabase under
+   [Settings, General](https://supabase.com/dashboard/project/_/settings/general). It has 20
+   letters and is not a secret.
+3. Run this with that ID instead of `PROJECT-ID`. It lists what it will add and asks before
+   it changes anything.
+
+   ```bash
+   npx supabase db push --remote=PROJECT-ID
+   ```
+
+4. Do the same with the Project ID of `utakan`.
+
+**When you update Utakan later,** run the command again for both projects, before the new
+version goes online. It only adds what is missing. If nothing is, it says so.
+
+## 3. Add the settings
 
 | Setting                    | Where to find it                                                                                                |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -66,7 +89,7 @@ visitor. Settings only reach versions built after you save them, so redeploy aft
 To run Utakan on your own computer, copy `.env.example` to `.env.local` and fill in the
 values from `utakan-test`.
 
-## 3. Create your account
+## 4. Create your account
 
 1. Open Utakan and choose **Sign up**.
 2. Enter your email. Supabase sends an email that says you have been invited.
@@ -84,10 +107,12 @@ The test project and the real project have separate accounts, so you do this onc
   URLs. Fix step 1.3, then ask for a new link.
 - **"Utakan is not set up yet".** The page names the settings to check. Redeploy after
   you change one.
+- **"The database needs an update".** This version needs tables that your database does not
+  have. Do step 2 for the project that this copy uses.
 - **"The database cannot be reached".** Supabase pauses free projects after about a week
   without use. Open the project in Supabase and resume it. Your data stays.
 - **"Open this page from the link in your email", but you did.** Another page came in
   between and dropped part of the link. On a test version that is usually Vercel's sign-in,
-  see step 2. Then choose **Get a new link**.
+  see step 3. Then choose **Get a new link**.
 - **You closed the page before choosing a password.** Use **Forgot your password?**.
 - **You think someone knows your password.** Reset it. That signs out every device.

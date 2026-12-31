@@ -3,6 +3,7 @@ import {
   createAccount,
   expectSignedIn,
   linkFromEmail,
+  pasteSong,
   signIn,
   startFresh,
 } from "./helpers";
@@ -28,12 +29,40 @@ async function openAsOwner(page: Page, path: string) {
   await page.goto(path);
 }
 
+async function openSong(page: Page) {
+  await openAsOwner(page, "/songs/paste");
+  await pasteSong(page, {
+    // Long words cannot be split, so they are the likeliest to be too wide.
+    title: "Unbelievablylongtitlewithoutspaces",
+    artist: "駅前合唱団とその仲間たちのとても長い名前",
+    lyrics: `${"駅まで歩く".repeat(12)}\n${"la".repeat(60)}`,
+    youtube: "https://youtu.be/abcdefghijk",
+  });
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+}
+
 const screens: Record<string, (page: Page) => Promise<unknown>> = {
   "sign-up": (page) => page.goto("/sign-up"),
   "sign-in": (page) => page.goto("/sign-in"),
   reset: (page) => page.goto("/forgot-password"),
   "choose-password": (page) => openLinkFromEmail(page, "/sign-up"),
   songs: (page) => openAsOwner(page, "/"),
+  "paste a song": (page) => openAsOwner(page, "/songs/paste"),
+  song: openSong,
+  "edit song": async (page) => {
+    await openSong(page);
+    await page.getByRole("link", { name: "Edit" }).click();
+    await page.getByRole("button", { name: "Remove song" }).click();
+  },
+  "songs with a card": async (page) => {
+    await openSong(page);
+    await page.goto("/");
+  },
+  "songs as a list": async (page) => {
+    await openSong(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "List" }).click();
+  },
   learn: (page) => openAsOwner(page, "/learn"),
   known: (page) => openAsOwner(page, "/known"),
   settings: (page) => openAsOwner(page, "/settings"),
@@ -70,7 +99,7 @@ for (const [screen, open] of Object.entries(screens)) {
 
     await page.setViewportSize({ width: 320, height: 568 });
     for (const target of await page
-      .locator("button, input:not([type=hidden]), a")
+      .locator("button, input:not([type=hidden]), textarea, a")
       .filter({ visible: true })
       .all()) {
       const box = await target.boundingBox();
