@@ -208,3 +208,18 @@ test("on a computer the panel ends between Songs and Learn", async ({
     expect(settings.x + settings.width).toBeGreaterThan(width - 40);
   }
 });
+
+test("on a phone the theme color is behind the title of every page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await expectSignedIn(page);
+
+  for (const path of ["/", "/learn", "/known", "/settings"]) {
+    await page.goto(path);
+    await expectPanel(page, blue);
+    const panel = await page.getByRole("banner").boundingBox();
+    expect(panel, path).toMatchObject({ x: 0, y: 0, width: 390 });
+  }
+});

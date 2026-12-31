@@ -19,7 +19,7 @@ export function MainPage({
 }) {
   return (
     <div className="min-h-dvh wide:grid wide:grid-cols-[calc(100%/3)_minmax(0,1fr)]">
-      <header className="px-5 pt-7 wide:bg-cover wide:px-5 wide:text-on-cover">
+      <header className="bg-cover px-5 pt-7 pb-6 text-on-cover">
         {above}
         <div className="flex items-start justify-between gap-4">
           <h1 className="font-ja text-[40px] leading-tight font-semibold text-balance wide:text-[clamp(60px,6.2vw,120px)]">

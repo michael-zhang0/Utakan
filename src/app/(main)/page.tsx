@@ -10,7 +10,7 @@ export default async function SongsPage() {
       beside={
         <Link
           href="/settings"
-          className="inline-flex min-h-11 items-center underline underline-offset-4 wide:hidden"
+          className="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-on-cover wide:hidden"
         >
           Settings
         </Link>

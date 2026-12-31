@@ -18,7 +18,7 @@ export default async function SettingsPage() {
       above={
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 text-cover-text wide:hidden"
+          className="inline-flex min-h-11 items-center gap-2 focus-visible:outline-on-cover wide:hidden"
         >
           <svg
             width="10"
