@@ -310,11 +310,9 @@ test("in karaoke mode the current line grows, the next one is grey and the other
       expect(lines[5]!.color).toBe(faded);
       expect(lines.map((l) => l.height)).toEqual(narrow.map((l) => l.height));
       expect(await size()).toBe(before);
-      // As wide as the lines without karaoke, so inside the page's margin.
-      expect(lines[sung]!.right, `${width}`).toBeLessThanOrEqual(
-        plain[0]!.right + 1,
-      );
-      expect(lines[0]!.right).toBeLessThan(plain[0]!.right - 20);
+      // Close to the edge at most, never over it.
+      expect(lines[sung]!.right, `${width}`).toBeLessThanOrEqual(width - 5);
+      expect(lines[0]!.right).toBeLessThan(plain[0]!.right - 10);
       const sideways = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );

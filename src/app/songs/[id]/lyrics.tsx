@@ -27,9 +27,10 @@ const smallPill =
 const columns =
   "grid-cols-[38px_minmax(0,1fr)] wide:grid-cols-[64px_minmax(0,1fr)]";
 // For karaoke. The line being sung grows from 20 parts to 23, over the empty last column,
-// so it fits and no line wraps differently when the song moves on.
+// so it fits and no line wraps differently when the song moves on. On a phone it may use
+// most of the page's 20 pixel margin, which often fits one more character.
 const narrowColumns =
-  "grid-cols-[38px_minmax(0,20fr)_minmax(0,3fr)] wide:grid-cols-[64px_minmax(0,20fr)_minmax(0,3fr)]";
+  "-mr-3.5 grid-cols-[38px_minmax(0,20fr)_minmax(0,3fr)] wide:mr-0 wide:grid-cols-[64px_minmax(0,20fr)_minmax(0,3fr)]";
 const words =
   "origin-left font-ja text-[23px] leading-normal font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
 const scrollKeys = [
