@@ -24,10 +24,14 @@ const pill =
   "pointer-events-auto min-h-12 rounded-full border-[1.5px] border-paper px-5 wide:min-h-14 wide:px-7";
 const smallPill =
   "min-h-11 rounded-full border-[1.5px] border-ink px-4 wide:min-h-12 wide:px-5";
-// The line being sung grows without taking more space, so nothing around it moves. The
-// width leaves room for that on the right, where the page has a margin of 20 pixels.
+const columns =
+  "grid-cols-[38px_minmax(0,1fr)] wide:grid-cols-[64px_minmax(0,1fr)]";
+// For karaoke. The line being sung grows from 20 parts to 23, over the empty last column,
+// so it fits and no line wraps differently when the song moves on.
+const narrowColumns =
+  "grid-cols-[38px_minmax(0,20fr)_minmax(0,3fr)] wide:grid-cols-[64px_minmax(0,20fr)_minmax(0,3fr)]";
 const words =
-  "max-w-[min(100%,calc((100%+20px)/1.15))] origin-left font-ja text-[23px] leading-normal font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
+  "origin-left font-ja text-[23px] leading-normal font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
 const scrollKeys = [
   "ArrowUp",
   "ArrowDown",
@@ -173,7 +177,7 @@ export function Lyrics({
               key={id}
               ref={isCurrent ? currentItem : undefined}
               aria-current={isCurrent || undefined}
-              className={`grid grid-cols-[38px_minmax(0,1fr)] items-baseline wide:grid-cols-[64px_minmax(0,1fr)] wide:border-b wide:border-line wide:py-4 ${new_verse ? "mt-11" : ""}`}
+              className={`grid items-baseline ${karaoke ? narrowColumns : columns} wide:border-b wide:border-line wide:py-4 ${new_verse ? "mt-11" : ""}`}
             >
               <div
                 className={`-my-1.5 -ml-3 font-ja text-sm font-semibold transition-colors duration-300 select-none motion-reduce:transition-none wide:-ml-2 wide:text-xl ${isFar ? "text-ink-soft/30" : "text-ink-soft"}`}

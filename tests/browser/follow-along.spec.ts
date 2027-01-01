@@ -261,6 +261,7 @@ test("in karaoke mode the current line grows, the next one is grey and the other
         color: getComputedStyle(line).color,
         // Without what makes it bigger on the screen.
         height: (line as HTMLElement).offsetHeight,
+        right: line.getBoundingClientRect().right,
         scale:
           line.getBoundingClientRect().height /
           (line as HTMLElement).offsetHeight,
@@ -288,12 +289,13 @@ test("in karaoke mode the current line grows, the next one is grey and the other
       await karaoke(page).click();
     }
     const plain = await look();
-    const before = await size();
     expect(new Set(plain.map(({ color }) => color)).size).toBe(1);
     for (const { scale } of plain) expect(scale).toBeCloseTo(1, 1);
 
     await karaoke(page).click();
     await expect(karaoke(page)).toHaveAttribute("aria-pressed", "true");
+    const before = await size();
+    const narrow = await look();
     for (const sung of [2, 3]) {
       await moveTo(page, (sung + 1) * 10);
       await expect(current(page)).toHaveText(new RegExp(`^${sung + 1}`));
@@ -306,8 +308,13 @@ test("in karaoke mode the current line grows, the next one is grey and the other
       const looks = [plain[0], lines[sung], lines[sung + 1], lines[0]];
       expect(new Set(looks.map((line) => line!.color)).size).toBe(4);
       expect(lines[5]!.color).toBe(faded);
-      expect(lines.map((l) => l.height)).toEqual(plain.map((l) => l.height));
+      expect(lines.map((l) => l.height)).toEqual(narrow.map((l) => l.height));
       expect(await size()).toBe(before);
+      // As wide as the lines without karaoke, so inside the page's margin.
+      expect(lines[sung]!.right, `${width}`).toBeLessThanOrEqual(
+        plain[0]!.right + 1,
+      );
+      expect(lines[0]!.right).toBeLessThan(plain[0]!.right - 20);
       const sideways = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
