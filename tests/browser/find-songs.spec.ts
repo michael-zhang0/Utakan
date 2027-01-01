@@ -90,6 +90,79 @@ test("results say what is missing", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("results appear while typing, after a short pause", async ({ page }) => {
+  const searches: string[] = [];
+  page.on("request", (request) => {
+    const query = new URL(request.url()).searchParams.get("q");
+    if (query !== null) searches.push(query);
+  });
+  await page.goto("/songs/add");
+  const field = page.getByLabel("Title or artist");
+  await field.pressSequentially("水槽ラジオ", { delay: 60 });
+  await expect(page.getByText("songs for “水槽ラジオ”")).toBeVisible();
+  expect(new Set(searches)).toEqual(new Set(["水槽ラジオ"]));
+
+  // Typing goes on in the same place, and the newest search wins.
+  await expect(field).toBeFocused();
+  await field.press("End");
+  for (let i = 0; i < 5; i++) await field.press("Backspace");
+  await field.pressSequentially("遠回り", { delay: 60 });
+  await expect(page.getByText("for “遠回り”")).toBeVisible();
+  await expect(field).toHaveValue("遠回り");
+  await expect(row(page, "遠回り")).toBeVisible();
+
+  await row(page, "遠回り").getByRole("link", { name: "Add" }).click();
+  await page.getByRole("link", { name: "Search" }).click();
+  await expect(field).toHaveValue("遠回り");
+  await expect(row(page, "遠回り")).toBeVisible();
+
+  await field.fill("");
+  await expect(row(page, "遠回り")).toHaveCount(0);
+});
+
+test("one letter is not enough to search while typing, but one kanji is", async ({
+  page,
+}) => {
+  await page.goto("/songs/add");
+  const field = page.getByLabel("Title or artist");
+  await field.fill("y");
+  await page.waitForTimeout(900);
+  await expect(page).toHaveURL("/songs/add");
+  await field.fill("猫");
+  await expect(page.getByText("for “猫”")).toBeVisible();
+});
+
+test("a slow answer never replaces a newer one", async ({ page }) => {
+  await search(page, "夜道の会");
+  await expect(row(page, "遠回り")).toBeVisible();
+  await page.route(/q=%E6%B0%B4/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  const field = page.getByLabel("Title or artist");
+  const slow = page.waitForRequest(/q=%E6%B0%B4/);
+  await field.fill("水槽ラジオ");
+  await slow;
+  // The last results stay until the next ones arrive.
+  await expect(row(page, "遠回り")).toBeVisible();
+  await field.fill("夜道の会");
+  await page.waitForTimeout(3000);
+  await expect(page.getByText("for “夜道の会”")).toBeVisible();
+  await expect(field).toHaveValue("夜道の会");
+});
+
+test("opening a result right after typing is not undone by the search", async ({
+  page,
+}) => {
+  await search(page, "夜道の会");
+  await expect(row(page, "遠回り")).toBeVisible();
+  await page.getByLabel("Title or artist").fill("水槽ラジオ");
+  await row(page, "遠回り").getByRole("link", { name: "Add" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("遠回り");
+  await page.waitForTimeout(900);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("遠回り");
+});
+
 test("tapping Add twice saves one copy", async ({ page }) => {
   await page.goto("/songs/add/check?track=1&lyrics=11");
   await page
