@@ -27,7 +27,7 @@ const smallPill =
 // The line being sung grows without taking more space, so nothing around it moves. The
 // width leaves room for that on the right, where the page has a margin of 20 pixels.
 const words =
-  "max-w-[min(100%,calc((100%+20px)/1.08))] origin-left font-ja text-[23px] leading-normal font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
+  "max-w-[min(100%,calc((100%+20px)/1.15))] origin-left font-ja text-[23px] leading-normal font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
 const scrollKeys = [
   "ArrowUp",
   "ArrowDown",
@@ -68,6 +68,8 @@ export function Lyrics({
   const follows = video !== null && video === saved && offset !== null;
   const current = follows ? sung : null;
   const moves = follows && karaoke;
+  // Whoever scrolls away wants to read the other lines.
+  const dims = moves && !scrolledAway;
 
   useEffect(() => {
     if (!follows) return;
@@ -150,13 +152,15 @@ export function Lyrics({
         {lines.map(({ id, text, start_ms, new_verse }, index) => {
           const isCurrent = index === current;
           const isNext = index === (current ?? -1) + 1;
-          const look = !moves
-            ? ""
-            : isCurrent
-              ? "scale-108 text-cover-text"
-              : isNext
-                ? ""
-                : "text-ink-soft/70";
+          const isFar = dims && !isCurrent && !isNext;
+          const look =
+            moves && isCurrent
+              ? "scale-115 text-cover-text"
+              : isFar
+                ? "text-ink-soft/30"
+                : dims
+                  ? "text-ink-soft"
+                  : "";
           const number = (
             <span
               className={`grid size-8 place-items-center rounded-full transition-colors duration-300 motion-reduce:transition-none wide:size-11 ${isCurrent ? "bg-cover text-on-cover" : ""}`}
@@ -171,7 +175,9 @@ export function Lyrics({
               aria-current={isCurrent || undefined}
               className={`grid grid-cols-[38px_minmax(0,1fr)] items-baseline wide:grid-cols-[64px_minmax(0,1fr)] wide:border-b wide:border-line wide:py-4 ${new_verse ? "mt-11" : ""}`}
             >
-              <div className="-my-1.5 -ml-3 font-ja text-sm font-semibold text-ink-soft select-none wide:-ml-2 wide:text-xl">
+              <div
+                className={`-my-1.5 -ml-3 font-ja text-sm font-semibold transition-colors duration-300 select-none motion-reduce:transition-none wide:-ml-2 wide:text-xl ${isFar ? "text-ink-soft/30" : "text-ink-soft"}`}
+              >
                 {saved && offset !== null ? (
                   <button
                     aria-label={`Play from line ${index + 1}`}

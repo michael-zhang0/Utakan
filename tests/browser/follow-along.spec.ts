@@ -247,7 +247,7 @@ test("karaoke keeps the line in view until the page is scrolled by hand", async 
   await expect(karaoke(page)).toHaveAttribute("aria-pressed", "true");
 });
 
-test("in karaoke mode the current line grows, and only the next one is not faded", async ({
+test("in karaoke mode the current line grows, the next one is grey and the others fade", async ({
   page,
 }) => {
   const words = "いつもの角を曲がって駅までゆっくり歩いていく".repeat(3);
@@ -299,12 +299,12 @@ test("in karaoke mode the current line grows, and only the next one is not faded
       await expect(current(page)).toHaveText(new RegExp(`^${sung + 1}`));
       const lines = await look();
       lines.forEach(({ scale }, i) =>
-        expect(scale, `${width}`).toBeCloseTo(i === sung ? 1.08 : 1, 1),
+        expect(scale, `${width}`).toBeCloseTo(i === sung ? 1.15 : 1, 1),
       );
       const faded = lines[0]!.color;
-      expect(lines[sung + 1]!.color).toBe(plain[0]!.color);
-      expect(faded).not.toBe(plain[0]!.color);
-      expect(lines[sung]!.color).not.toBe(faded);
+      // Four looks: plain, sung, next and faded.
+      const looks = [plain[0], lines[sung], lines[sung + 1], lines[0]];
+      expect(new Set(looks.map((line) => line!.color)).size).toBe(4);
       expect(lines[5]!.color).toBe(faded);
       expect(lines.map((l) => l.height)).toEqual(plain.map((l) => l.height));
       expect(await size()).toBe(before);
@@ -313,5 +313,15 @@ test("in karaoke mode the current line grows, and only the next one is not faded
       );
       expect(sideways, `${width}`).toBe(false);
     }
+
+    // The other lines come back for whoever scrolls away.
+    await page.mouse.move(width - 40, height - 60);
+    await page.mouse.wheel(0, -200);
+    await expect(back(page)).toBeVisible();
+    expect((await look())[0]!.color).toBe(plain[0]!.color);
+    await back(page).click();
+    await expect
+      .poll(async () => (await look())[0]!.color)
+      .not.toBe(plain[0]!.color);
   }
 });
