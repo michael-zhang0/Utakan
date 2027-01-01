@@ -48,14 +48,14 @@ export function PasteForm({ found }: { found: Track | null }) {
       <MainPage
         title="Paste the lyrics"
         above={<BackLink href="/songs/add">Search</BackLink>}
-        below={
-          <div className="mt-5 space-y-4.5 wide:text-lg">
+      >
+        <div className="grid gap-x-12 gap-y-4.5 wide:grid-cols-[36%_minmax(0,1fr)] wide:grid-rows-[auto_1fr]">
+          <div className="space-y-4.5">
             <TextField
               label="Title"
               name="title"
               lang="ja"
               autoComplete="off"
-              onCover
               defaultValue={fields?.title ?? found?.title}
             />
             <TextField
@@ -63,7 +63,6 @@ export function PasteForm({ found }: { found: Track | null }) {
               name="artist"
               lang="ja"
               autoComplete="off"
-              onCover
               defaultValue={fields?.artist ?? found?.artist}
             />
             <TextField
@@ -72,22 +71,22 @@ export function PasteForm({ found }: { found: Track | null }) {
               inputMode="url"
               autoComplete="off"
               required={false}
-              onCover
               defaultValue={fields?.youtube}
             />
           </div>
-        }
-      >
-        <div className="space-y-4.5">
-          <TextArea
-            label="Lyrics, one line per line"
-            name="lyrics"
-            lang="ja"
-            hint="Times such as [00:12.50] in front of a line are saved with it, not shown."
-            defaultValue={fields?.lyrics}
-          />
-          {problem && <Problem>{problem}</Problem>}
-          <SubmitButton pending={pending}>Add to my songs</SubmitButton>
+          <div className="wide:col-start-2 wide:row-span-2 wide:row-start-1">
+            <TextArea
+              label="Lyrics, one line per line"
+              name="lyrics"
+              lang="ja"
+              hint="Times such as [00:12.50] in front of a line are saved with it, not shown."
+              defaultValue={fields?.lyrics}
+            />
+          </div>
+          <div className="space-y-4.5">
+            {problem && <Problem>{problem}</Problem>}
+            <SubmitButton pending={pending}>Add to my songs</SubmitButton>
+          </div>
         </div>
       </MainPage>
     </form>

@@ -95,6 +95,13 @@ body {
 }
 
 @layer base {
+  /* Keeps what the keyboard moves to from hiding behind the tabs. */
+  html {
+    @variant wide {
+      scroll-padding-top: 5rem;
+    }
+  }
+
   :focus-visible {
     outline: 3px solid var(--ink);
     outline-offset: 2px;

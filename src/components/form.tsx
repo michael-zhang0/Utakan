@@ -50,7 +50,7 @@ export function TextArea({
         id={textarea.name}
         required
         aria-describedby={`${textarea.name}-hint`}
-        className={`${box} block h-60 border-ink-soft py-3 wide:h-[55dvh] wide:text-xl`}
+        className={`${box} block h-60 border-ink-soft py-3 wide:h-[max(440px,55dvh)] wide:text-xl`}
         {...textarea}
       />
       <p id={`${textarea.name}-hint`} className="mt-1 text-ink-soft">

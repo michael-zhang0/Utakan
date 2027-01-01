@@ -15,7 +15,6 @@ export default async function SongsPage() {
   return (
     <MainPage
       title="Songs"
-      roomForSettings={songs.length === 0}
       beside={
         <Link
           href="/settings"

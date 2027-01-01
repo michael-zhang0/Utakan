@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
+import { Cover } from "@/components/cover";
 import { DatabaseProblem } from "@/components/database-problem";
 import { MainPage } from "@/components/main-page";
 import { coverStyle } from "@/lib/cover";
@@ -33,25 +34,38 @@ export default async function EditSongPage({
           </span>
         </BackLink>
       }
-    >
-      {song.colors.length > 0 && (
-        <section className="mb-9">
-          <h2 className={heading}>Color</h2>
-          <p className="mb-2 text-ink-soft">
-            Taken from the cover. The first is the most common.
-          </p>
-          <ChooseColor
-            id={song.id}
-            colors={song.colors}
-            chosen={song.use_app_color ? null : song.color}
+      cover={
+        song.cover && (
+          <Cover
+            cover={song.cover}
+            size={500}
+            className="hidden w-[16dvh] shrink-0 rounded-[14px] wide:block"
           />
+        )
+      }
+    >
+      <div className="grid gap-9 wide:grid-cols-2 wide:gap-16">
+        {song.colors.length > 0 && (
+          <section>
+            <h2 className={heading}>Color</h2>
+            <p className="mb-2 text-ink-soft">
+              Taken from the cover. The first is the most common.
+            </p>
+            <ChooseColor
+              id={song.id}
+              colors={song.colors}
+              chosen={song.use_app_color ? null : song.color}
+            />
+          </section>
+        )}
+        <section>
+          <h2 className={heading}>Remove</h2>
+          <p className="mb-3 text-ink-soft">
+            Takes the song and its lyrics out of Utakan.
+          </p>
+          <RemoveSong id={song.id} title={song.title} />
         </section>
-      )}
-      <h2 className={heading}>Remove</h2>
-      <p className="mb-3 text-ink-soft">
-        Takes the song and its lyrics out of Utakan.
-      </p>
-      <RemoveSong id={song.id} title={song.title} />
+      </div>
     </MainPage>
   );
 }

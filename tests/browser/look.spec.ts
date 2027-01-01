@@ -5,6 +5,7 @@ import {
   expectSignInPage,
   signIn,
   startFresh,
+  showCovers,
 } from "./helpers";
 
 const paper = { light: "rgb(245, 246, 246)", dark: "rgb(22, 24, 29)" };
@@ -182,31 +183,116 @@ test("Settings opens from Songs on a phone, and leads back", async ({
   await expectSignedIn(page);
 });
 
-test("on a computer the panel ends between Songs and Learn", async ({
+test("on a computer the header is across the top of every page", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  const expectHeader = async (path: string) => {
+    const header = (await page.getByRole("banner").boundingBox())!;
+    expect(header, path).toMatchObject({ x: 0, y: 0, width: 1280 });
+    expect(header.height, path).toBeLessThan(300);
+  };
+  await expectHeader("/sign-in");
+
+  await signIn(page);
+  await expectSignedIn(page);
+  for (const path of [
+    "/",
+    "/learn",
+    "/known",
+    "/settings",
+    "/songs/add",
+    "/songs/paste",
+  ]) {
+    await page.goto(path);
+    await expectHeader(path);
+  }
+});
+
+test("on a computer the tabs sit under the title and stay when scrolling", async ({
   page,
 }) => {
   await signIn(page);
   await expectSignedIn(page);
-  const box = async (name: string) =>
-    (await page
-      .getByRole("link", { name })
-      .filter({ visible: true })
-      .boundingBox())!;
+  await page.setViewportSize({ width: 1280, height: 300 });
+  await page.goto("/settings");
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  const top = async () => (await tabs.boundingBox())!.y;
 
-  for (const width of [900, 1280, 1920]) {
-    await page.setViewportSize({ width, height: 800 });
-    const panel = (await page.getByRole("banner").boundingBox())!;
-    const [songs, learn, settings] = [
-      await box("Songs"),
-      await box("Learn"),
-      await box("Settings"),
-    ];
-    const edge = panel.x + panel.width;
-    expect(edge - (songs.x + songs.width)).toBeCloseTo(learn.x - edge, 0);
-    expect(learn.x - edge).toBeGreaterThan(10);
-    expect(settings.y).toBeLessThan(100);
-    expect(settings.x + settings.width).toBeGreaterThan(width - 40);
+  const header = (await page.getByRole("banner").boundingBox())!;
+  const main = (await page.getByRole("main").boundingBox())!;
+  expect(await top()).toBeCloseTo(header.height, 0);
+  expect(main.y).toBeGreaterThan(header.height);
+  await expect(tabs).toHaveCSS("background-color", blue);
+
+  await page.mouse.move(600, 250);
+  await page.mouse.wheel(0, 1000);
+  await expect.poll(top).toBe(0);
+});
+
+test("on a computer the header and tabs take at most a quarter of the height", async ({
+  page,
+}) => {
+  await showCovers(page);
+  await signIn(page);
+  await expectSignedIn(page);
+  const expectShort = async () => {
+    for (const height of [600, 720, 1080]) {
+      await page.setViewportSize({ width: 1280, height });
+      const main = (await page.getByRole("main").boundingBox())!;
+      expect(main.y, `${page.url()} at ${height}`).toBeLessThanOrEqual(
+        height / 4,
+      );
+    }
+  };
+  for (const path of [
+    "/",
+    "/learn",
+    "/known",
+    "/settings",
+    "/songs/add",
+    "/songs/paste",
+  ]) {
+    await page.goto(path);
+    await expectShort();
   }
+
+  await page.goto("/songs/add/check?q=夜道&track=1&lyrics=11");
+  await expectShort();
+  await page.getByRole("button", { name: "Add to my songs" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByRole("heading", { name: "Edit song" })).toBeVisible();
+  await expectShort();
+
+  await page.goto("/songs/add/check?q=夜道&track=1&lyrics=11");
+  await page
+    .getByRole("heading", { level: 1 })
+    .evaluate((title) => (title.textContent = "遠回りの帰り道".repeat(12)));
+  await expectShort();
+});
+
+test("on a computer Settings is a tab like the others, on the right", async ({
+  page,
+}) => {
+  await signIn(page);
+  await expectSignedIn(page);
+  await page.goto("/settings");
+  const tab = (name: string) =>
+    page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name, exact: true });
+  await expect(tab("Settings")).toHaveText("Settings");
+
+  const title = page.getByRole("heading", { level: 1 });
+  expect((await title.boundingBox())!.x).toBe(40);
+  const known = (await tab("Known").boundingBox())!;
+  const settings = (await tab("Settings").boundingBox())!;
+  expect(settings).toMatchObject({
+    y: known.y,
+    width: known.width,
+    height: known.height,
+  });
+  expect(settings.x + settings.width).toBeCloseTo(1280 - 40, 0);
 });
 
 test("on a phone the theme color is behind the title of every page", async ({

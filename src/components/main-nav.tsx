@@ -10,15 +10,13 @@ const pages = [
   { href: "/known", name: "Known" },
 ];
 
-const button =
-  "wide:min-h-15 wide:rounded-full wide:border-[1.5px] wide:border-ink wide:text-[clamp(20px,1.6vw,28px)] wide:font-bold";
-const buttonColors = (isCurrent: boolean) =>
-  isCurrent ? "wide:bg-ink wide:text-paper" : "wide:bg-paper wide:text-ink";
+const tab = (current: boolean) =>
+  `wide:h-[clamp(44px,7.5dvh,60px)] wide:min-w-[clamp(150px,15vw,280px)] wide:rounded-t-[18px] wide:rounded-b-none wide:border-[1.5px] wide:border-b-0 wide:text-[clamp(20px,1.6vw,28px)] wide:font-bold ${current ? "wide:border-paper wide:bg-paper wide:text-ink" : "wide:border-on-cover wide:text-on-cover"}`;
 
 /**
- * On a phone, a pill with a bubble that slides to the current page. On a computer, three
- * buttons that each fill a third of the width, and Settings in the top right corner. A
- * phone opens Settings from Songs instead.
+ * On a phone, a pill with a bubble that slides to the current page. On a computer, tabs on
+ * the lower edge of the header, with Settings at the right end. A phone opens Settings from
+ * Songs instead.
  */
 export function MainNav() {
   const pathname = usePathname();
@@ -33,7 +31,7 @@ export function MainNav() {
   return (
     <nav
       aria-label="Main"
-      className={`fixed bottom-4.5 left-1/2 z-10 grid h-16 w-[min(350px,calc(100%-40px))] -translate-x-1/2 grid-cols-3 rounded-full bg-bar p-1.5 wide:pointer-events-none wide:bottom-5 wide:left-0 wide:h-auto wide:w-full wide:translate-none wide:bg-transparent wide:p-0 ${pathname === "/settings" ? "max-wide:hidden" : ""}`}
+      className={`fixed bottom-4.5 left-1/2 z-10 grid h-16 w-[min(350px,calc(100%-40px))] -translate-x-1/2 grid-cols-3 rounded-full bg-bar p-1.5 wide:sticky wide:inset-auto wide:top-0 wide:flex wide:h-auto wide:w-full wide:shrink-0 wide:translate-none wide:items-end wide:gap-2 wide:rounded-none wide:bg-cover wide:px-10 wide:pt-1.5 wide:pb-0 ${pathname === "/settings" ? "max-wide:hidden" : ""}`}
     >
       <span
         aria-hidden
@@ -46,30 +44,17 @@ export function MainNav() {
           href={href}
           onNavigate={() => setTapped({ on: pathname, href })}
           aria-current={href === pathname ? "page" : undefined}
-          className={`relative grid place-items-center rounded-full transition-colors wide:mx-5 focus-visible:-outline-offset-5 focus-visible:outline-current motion-reduce:transition-none wide:pointer-events-auto wide:focus-visible:outline-offset-2 wide:focus-visible:outline-ink ${index === bubble ? "font-bold text-on-bubble" : "text-on-bar"} ${button} ${buttonColors(href === pathname)}`}
+          className={`relative grid place-items-center rounded-full transition-colors focus-visible:-outline-offset-5 focus-visible:outline-current motion-reduce:transition-none ${index === bubble ? "font-bold text-on-bubble" : "text-on-bar"} ${tab(href === pathname)}`}
         >
           {name}
         </Link>
       ))}
       <Link
         href="/settings"
-        aria-label="Settings"
         aria-current={pathname === "/settings" ? "page" : undefined}
-        className={`fixed top-5 right-5 hidden size-15 place-items-center wide:pointer-events-auto wide:grid ${button} ${buttonColors(pathname === "/settings")}`}
+        className={`ml-auto hidden place-items-center transition-colors focus-visible:-outline-offset-5 focus-visible:outline-current motion-reduce:transition-none wide:grid ${tab(pathname === "/settings")}`}
       >
-        <svg
-          width="34"
-          height="34"
-          viewBox="0 0 32 32"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="M13.3 6.2 L13.7 2.8 L18.3 2.8 L18.7 6.2 L21.0 7.1 L23.7 5.1 L26.9 8.3 L24.9 11.0 L25.8 13.3 L29.2 13.7 L29.2 18.3 L25.8 18.7 L24.9 21.0 L26.9 23.7 L23.7 26.9 L21.0 24.9 L18.7 25.8 L18.3 29.2 L13.7 29.2 L13.3 25.8 L11.0 24.9 L8.3 26.9 L5.1 23.7 L7.1 21.0 L6.2 18.7 L2.8 18.3 L2.8 13.7 L6.2 13.3 L7.1 11.0 L5.1 8.3 L8.3 5.1 L11.0 7.1Z" />
-          <circle cx="16" cy="16" r="4.4" />
-        </svg>
+        Settings
       </Link>
     </nav>
   );
