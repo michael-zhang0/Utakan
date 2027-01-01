@@ -92,6 +92,20 @@ body {
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui);
+
+  /* A phone shows this color above a page that is pulled down, so it continues the
+     header. Paper covers the rest, also below the page. */
+  @variant max-wide {
+    background-color: var(--above, var(--cover));
+
+    &::after {
+      content: "";
+      position: fixed;
+      inset: 50% 0 -100vh;
+      z-index: -1;
+      background-color: var(--paper);
+    }
+  }
 }
 
 @layer base {
