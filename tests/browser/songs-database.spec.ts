@@ -51,12 +51,16 @@ test("the owner can read their songs and lines", async () => {
 test("a stranger is refused everything", async () => {
   await ownerWithSong();
 
-  for (const table of ["songs", "lines"]) {
+  for (const table of ["songs", "lines", "known_words", "reading_fixes"]) {
     const read = await stranger.from(table).select();
     expect(read.data, table).toBeNull();
     expect(read.error?.code, table).toBe("42501");
   }
   expect((await stranger.rpc("add_song", song)).error?.code).toBe("42501");
+  const known = await stranger.rpc("known_in_song", {
+    song: crypto.randomUUID(),
+  });
+  expect(known.error?.code).toBe("42501");
 });
 
 test("another account can neither see nor change the owner's songs", async () => {
@@ -105,6 +109,46 @@ test("only the owner can save a song's words, and nothing else in its lines", as
     .update({ text: "x" })
     .eq("song_id", id);
   expect(text.error?.code).toBe("42501");
+});
+
+test("known words and corrected readings belong to one account", async () => {
+  const { owner, id } = await ownerWithSong();
+  const { data } = await owner.from("songs").select("user_id").single();
+  const other = await signedIn("other@example.com");
+  const word = { word: "空", reading: "そら" };
+  const fix = { song_id: id, text: "空", reading: "くう" };
+
+  expect((await owner.from("known_words").insert(word)).error).toBeNull();
+  expect((await owner.from("reading_fixes").insert(fix)).error).toBeNull();
+
+  for (const client of [stranger, other]) {
+    const asOwner = { ...word, word: "駅", user_id: data!.user_id };
+    const known = await client.from("known_words").insert(asOwner);
+    expect(known.error?.code).toBe("42501");
+    const fixed = await client
+      .from("reading_fixes")
+      .insert({ ...fix, text: "駅" });
+    expect(fixed.error?.code).toBe("42501");
+    await client.from("known_words").delete().eq("word", "空");
+    await client.from("reading_fixes").delete().eq("song_id", id);
+    await client
+      .from("reading_fixes")
+      .update({ reading: "から" })
+      .eq("song_id", id);
+  }
+  expect((await other.from("known_words").select()).data).toEqual([]);
+  expect((await other.from("reading_fixes").select()).data).toEqual([]);
+  expect(
+    (await owner.from("known_words").select("word, reading")).data,
+  ).toEqual([word]);
+  expect((await owner.from("reading_fixes").select()).data).toEqual([fix]);
+
+  for (const reading of ["sora", "空", ""]) {
+    const { error } = await owner
+      .from("reading_fixes")
+      .insert({ ...fix, text: "駅", reading });
+    expect(error?.code, reading).toBe("23514");
+  }
 });
 
 test("adding the same song at the same moment keeps one copy", async () => {

@@ -7,7 +7,7 @@ import { splitLines } from "./words";
 const readingsCookie = "utakan-readings";
 
 const toMode = (value: unknown): ReadingsMode =>
-  readingsModes.find((mode) => mode === value) ?? "all";
+  readingsModes.find((mode) => mode === value) ?? "smart";
 
 /** What this device shows above the words. */
 export async function readReadings() {

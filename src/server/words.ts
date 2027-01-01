@@ -109,3 +109,28 @@ export async function splitLines(lines: string[]): Promise<Word[][]> {
   const tokenizer = await getTokenizer();
   return lines.map((line) => toWords(tokenizer.tokenize(line)));
 }
+
+/**
+ * All readings the dictionary has for a word, everyday ones first. Readings that only
+ * occur in names are left out.
+ */
+export async function otherReadings(text: string): Promise<string[]> {
+  const tokenizer = await getTokenizer();
+  const [first, ...rest] = tokenizer.tokenize(text);
+  // Numbers are read together with what they count, which the dictionary does not list.
+  if (!first || first.pos_detail_1 === "数") return [];
+  const dictionary = tokenizer.token_info_dictionary;
+  const entry = tokenizer.viterbi_builder.trie.lookup(first.surface_form);
+  const found = (dictionary.target_map[entry] ?? [])
+    .map((id) => {
+      const [, , kind, , , , , , reading] = dictionary
+        .getFeatures(id)
+        .split(",");
+      // Four bytes in is the cost of a word, which is lower for a common one.
+      return { kind, reading, cost: dictionary.dictionary.getShort(id + 4) };
+    })
+    .filter(({ kind, reading }) => kind !== "固有名詞" && reading)
+    .sort((a, b) => a.cost - b.cost);
+  const ending = rest.map((token) => read(token, undefined) ?? "").join("");
+  return [...new Set(found.map((f) => toHiragana(f.reading!) + ending))];
+}

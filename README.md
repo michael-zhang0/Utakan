@@ -4,8 +4,8 @@ Learn kanji from Japanese songs you love. Synced lyrics, furigana that disappear
 learn, and spaced-repetition flashcards. Self-hosted.
 
 **Status:** just started. You can create your account, choose your colors, find or paste
-songs, play them with synced lyrics, and show readings above the kanji. The other features
-above do not exist yet.
+songs, play them with synced lyrics, and show readings above the kanji that disappear for
+words you know. The other features above do not exist yet.
 
 ## Run your own copy
 

@@ -11,10 +11,18 @@ import {
 import { outlinedButton } from "@/components/button";
 import { Problem } from "@/components/form";
 import { currentLine, isTimed } from "@/lib/follow";
-import { readingsModes, type ReadingsMode, type Word } from "@/lib/words";
+import {
+  readingsModes,
+  type KnownWord,
+  type ReadingFix,
+  type ReadingsMode,
+  type Word,
+} from "@/lib/words";
 import { setFirstLine, switchKaraoke, switchReadings } from "./follow-actions";
 import { LineText } from "./line-text";
 import { usePlayback } from "./playback";
+import { useWords } from "./use-words";
+import { WordPanel } from "./word-panel";
 
 type Line = {
   id: string;
@@ -35,9 +43,14 @@ const columns =
 // most of the page's 20 pixel margin, which often fits one more character.
 const narrowColumns =
   "-mr-3.5 grid-cols-[38px_minmax(0,20fr)_minmax(0,3fr)] wide:mr-0 wide:grid-cols-[64px_minmax(0,20fr)_minmax(0,3fr)]";
-const words =
+const lineLook =
   "origin-left font-ja text-[23px] font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
-const readingsNames = { none: "None", all: "All", romaji: "Romaji" };
+const readingsNames = {
+  none: "None",
+  all: "All",
+  smart: "Smart",
+  romaji: "Romaji",
+};
 const scrollKeys = [
   "ArrowUp",
   "ArrowDown",
@@ -56,6 +69,8 @@ export function Lyrics({
   startWasSet,
   karaoke: karaokeBefore,
   readings: readingsBefore,
+  known: savedKnown,
+  fixes: savedFixes,
 }: {
   song: string;
   lines: Line[];
@@ -66,6 +81,8 @@ export function Lyrics({
   startWasSet: boolean;
   karaoke: boolean;
   readings: ReadingsMode;
+  known: KnownWord[];
+  fixes: ReadingFix[];
 }) {
   const { video, player, screen, playFrom } = usePlayback();
   const [sung, setSung] = useState<number | null>(null);
@@ -75,6 +92,11 @@ export function Lyrics({
   const [, startTransition] = useTransition();
   // Lines move at once, before the server has saved it.
   const [offset, setOffset] = useOptimistic(savedOffset);
+  const words = useWords(song, savedKnown, savedFixes);
+  const [picked, setPicked] = useState<{ line: number; word: number } | null>(
+    null,
+  );
+  const pickedElement = useRef<HTMLElement>(null);
   const currentItem = useRef<HTMLLIElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -184,6 +206,40 @@ export function Lyrics({
     });
   }
 
+  function pick(line: number, word: number, element: HTMLElement) {
+    pickedElement.current = element;
+    words.clearProblem();
+    setPicked({ line, word });
+    // So that the song does not move the line away.
+    if (moves) setScrolledAway(true);
+  }
+  function closeWord() {
+    setPicked(null);
+    pickedElement.current?.focus({ preventScroll: true });
+  }
+  const pickedLine = picked && lines[picked.line];
+  const found = pickedLine?.words?.[picked!.word];
+  const pickedWord = found ? words.inSong(found) : null;
+  const pickedStart = pickedLine?.start_ms ?? null;
+
+  // On a phone, the sheet may open or grow on top of the word.
+  useEffect(() => {
+    const element = pickedElement.current;
+    const sheet = document.querySelector("[data-sheet]");
+    if (!picked || !element || !sheet) return;
+    const reveal = () => {
+      const hidden =
+        element.getBoundingClientRect().bottom +
+        12 -
+        sheet.getBoundingClientRect().top;
+      if (hidden > 0) window.scrollBy({ top: hidden, behavior: "instant" });
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(sheet);
+    return () => observer.disconnect();
+  }, [picked]);
+
   return (
     <>
       {video !== null && video === saved && isTimed(lines) && (
@@ -249,9 +305,19 @@ export function Lyrics({
               </div>
               <span
                 lang="ja"
-                className={`${words} ${readings === "none" ? "leading-normal" : "leading-[1.95]"} ${look}`}
+                className={`${lineLook} ${readings === "none" ? "leading-normal" : "leading-[1.95]"} ${look}`}
               >
-                <LineText text={text} words={split} readings={readings} />
+                {split ? (
+                  <LineText
+                    words={split.map(words.inSong)}
+                    readings={readings}
+                    isKnown={words.isKnown}
+                    picked={picked?.line === index ? picked.word : null}
+                    onPick={(word, element) => pick(index, word, element)}
+                  />
+                ) : (
+                  text
+                )}
               </span>
             </li>
           );
@@ -261,7 +327,7 @@ export function Lyrics({
         <div
           ref={bar}
           // The negative margin lets it rest near the end of the page.
-          className="pointer-events-none sticky bottom-0 z-5 mt-6 -mb-26 flex flex-wrap justify-center gap-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] wide:-mb-10"
+          className={`pointer-events-none sticky bottom-0 z-5 mt-6 -mb-26 flex flex-wrap justify-center gap-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] wide:-mb-10 ${picked ? "max-wide:invisible" : ""}`}
         >
           {moves && scrolledAway && current !== null && (
             <button
@@ -289,6 +355,23 @@ export function Lyrics({
             </button>
           )}
         </div>
+      )}
+      {hasReadings && (
+        <WordPanel
+          key={picked ? `${picked.line}.${picked.word}` : "none"}
+          word={pickedWord}
+          isKnown={pickedWord !== null && words.isKnown(pickedWord)}
+          isCorrected={pickedWord !== null && words.isCorrected(pickedWord)}
+          problem={words.problem}
+          onKnown={() => words.switchKnown(pickedWord!)}
+          onReading={(reading) => words.changeReading(pickedWord!, reading)}
+          onPlay={
+            saved && offset !== null && pickedStart !== null
+              ? () => playFrom(saved, Math.max(0, pickedStart + offset))
+              : undefined
+          }
+          onClose={closeWord}
+        />
       )}
     </>
   );

@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
-import { splitLines } from "@/server/words";
-import { furigana, toRomaji, type Word } from "./words";
+import { otherReadings, splitLines } from "@/server/words";
+import {
+  furigana,
+  kanjiReading,
+  toReading,
+  toRomaji,
+  type Word,
+} from "./words";
 
 const words = async (line: string) => (await splitLines([line]))[0]!;
 const readings = async (line: string) =>
@@ -115,3 +121,55 @@ describe("romaji", () => {
     expect(romaji(await words("こんにちは"))).toBe("konnichiwa");
   });
 });
+
+describe("knowing a word", () => {
+  const key = async (line: string) => {
+    const word = (await words(line))[0]!;
+    return `${word.base} ${kanjiReading(word)}`;
+  };
+
+  test("covers all its forms", async () => {
+    for (const form of ["歩く", "歩いた", "歩かない", "歩こう"]) {
+      expect(await key(form), form).toBe("歩く ある");
+    }
+    for (const form of ["来る", "来た", "来ない"]) {
+      expect(await key(form), form).toBe("来る く");
+    }
+  });
+
+  test("does not cover the same word with another reading", () => {
+    const word = (reading: string) =>
+      kanjiReading({ text: "宇宙", reading, base: "宇宙" });
+    expect(word("うちゅう")).not.toBe(word("そら"));
+  });
+});
+
+describe("other readings", () => {
+  test.each([
+    ["間", ["ま", "かん", "あいだ", "けん"]],
+    ["側", ["がわ", "そば", "かわ"]],
+    ["開いた", ["ひらいた", "あいた"]],
+    // あけび, a first name, is left out.
+    ["明日", ["あした", "あす"]],
+    ["宇宙", ["うちゅう"]],
+    ["昏", []],
+    ["二人", []],
+    ["", []],
+  ])("%s has %j, everyday ones first", async (text, expected) => {
+    expect(await otherReadings(text)).toEqual(expected);
+  });
+});
+
+test.each([
+  [" そら ", "そら"],
+  ["ソラ", "そら"],
+  ["ｿﾗ", "そら"],
+  ["びーだま", "びーだま"],
+  ["sora", null],
+  ["空", null],
+  ["", null],
+  ["ー", null],
+  ["あ".repeat(51), null],
+])("a typed reading %j becomes %j", (typed, reading) =>
+  expect(toReading(typed)).toBe(reading),
+);

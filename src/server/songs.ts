@@ -2,13 +2,13 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Song } from "@/lib/pasted-song";
 import type { Video } from "@/lib/video-search";
-import type { Word } from "@/lib/words";
+import type { ReadingFix, Word } from "@/lib/words";
 import { sessionFromCookies } from "./account";
 import type { FoundSong } from "./music";
 
 /** `outdated` means that the newest tables were never added, see docs/setup.md. */
 export type DatabaseProblem = "unreachable" | "outdated";
-type Answer<T> =
+export type Answer<T> =
   { data: T; problem?: never } | { data?: never; problem: DatabaseProblem };
 
 export type SongCard = {
@@ -38,6 +38,7 @@ export type SavedSong = SongCard & {
     /** Null until the readings have been worked out. */
     words: Word[] | null;
   }[];
+  reading_fixes: ReadingFix[];
 };
 
 /** A cover, and the colors found in it. */
@@ -53,7 +54,7 @@ const cardColumns =
 // What the database answers when it does not know a table, a function or a column.
 const unknownNames = ["PGRST202", "PGRST205", "42P01", "42883", "42703"];
 
-function read<T>({
+export function read<T>({
   data,
   error,
 }: {
@@ -68,7 +69,7 @@ function read<T>({
   throw new Error(`The database refused with code ${error.code}`);
 }
 
-const isId = (text: string) =>
+export const isId = (text: string) =>
   /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(text);
 
 export async function listSongs() {
@@ -89,7 +90,7 @@ export async function findSong(id: string): Promise<Answer<SavedSong | null>> {
     await supabase
       .from("songs")
       .select(
-        `${cardColumns}, colors, youtube_id, youtube_seconds, youtube_checked_at, first_line_ms, found_videos, videos_searched_at, lines(id, text, start_ms, new_verse, words)`,
+        `${cardColumns}, colors, youtube_id, youtube_seconds, youtube_checked_at, first_line_ms, found_videos, videos_searched_at, lines(id, text, start_ms, new_verse, words), reading_fixes(text, reading)`,
       )
       .eq("id", id)
       .order("position", { referencedTable: "lines" })
