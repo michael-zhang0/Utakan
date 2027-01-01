@@ -79,6 +79,10 @@ export function MainPage({
       // `contents` lets `MainLayout` put the tabs between the header and the page.
       className={`min-h-dvh ${twoColumns ? "wide:grid wide:grid-cols-[calc(100%/3)_minmax(0,1fr)]" : "wide:contents"}`}
     >
+      {/* Takes the page's color to `body`, which shows above a pulled-down page. */}
+      {style && "--cover" in style && (
+        <style>{`:root { --above: ${style["--cover"]} }`}</style>
+      )}
       {twoColumns ? (
         // `contents` lets the player stay at the top of the whole page on a phone. On a
         // computer, it stays in the left column together with the title.
