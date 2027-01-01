@@ -84,6 +84,29 @@ test("another account can neither see nor change the owner's songs", async () =>
   expect((await owner.from("lines").select("id")).data).toHaveLength(2);
 });
 
+test("only the owner can save a song's words, and nothing else in its lines", async () => {
+  const { owner, id } = await ownerWithSong();
+  const other = await signedIn("other@example.com");
+  const word = (text: string) => [{ text, reading: null, base: text }];
+  const save = (client: typeof owner, words: unknown) =>
+    client.rpc("save_words", { song: id, words });
+  const saved = async () =>
+    (await owner.from("lines").select("words").order("position")).data;
+
+  expect((await save(stranger, [word("x")])).error?.code).toBe("42501");
+  await save(other, [word("x"), word("x")]);
+  expect(await saved()).toEqual([{ words: null }, { words: null }]);
+
+  expect((await save(owner, [word("a"), word("b")])).error).toBeNull();
+  expect(await saved()).toEqual([{ words: word("a") }, { words: word("b") }]);
+  expect((await save(owner, ["a"])).error?.code).toBe("23514");
+  const text = await owner
+    .from("lines")
+    .update({ text: "x" })
+    .eq("song_id", id);
+  expect(text.error?.code).toBe("42501");
+});
+
 test("adding the same song at the same moment keeps one copy", async () => {
   const { owner, id } = await ownerWithSong();
   const answers = await Promise.all(

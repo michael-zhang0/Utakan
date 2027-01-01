@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { ReadingsMode } from "@/lib/words";
 import { requireOwner } from "@/server/account";
 import { writeKaraoke } from "@/server/karaoke";
 import { outdated, unreachable } from "@/server/messages";
+import { writeReadings } from "@/server/readings";
 import { changeFirstLine } from "@/server/songs";
 
 const longestMs = 12 * 60 * 60 * 1000;
@@ -24,4 +26,9 @@ export async function setFirstLine(id: string, video: string, ms: number) {
 export async function switchKaraoke(on: boolean) {
   await requireOwner();
   await writeKaraoke(Boolean(on));
+}
+
+export async function switchReadings(mode: ReadingsMode) {
+  await requireOwner();
+  await writeReadings(mode);
 }

@@ -9,6 +9,7 @@ import { coverStyle } from "@/lib/cover";
 import { lyricsOffset } from "@/lib/follow";
 import { requireOwner } from "@/server/account";
 import { readKaraoke } from "@/server/karaoke";
+import { findWords, readReadings } from "@/server/readings";
 import { findSong, isVideoFresh } from "@/server/songs";
 import { ColorButton } from "./color-button";
 import { Lyrics } from "./lyrics";
@@ -37,6 +38,7 @@ export default async function SongPage({
   const { data: song, problem } = await findSong(id);
   if (problem) return <DatabaseProblem problem={problem} />;
   if (!song) notFound();
+  const words = await findWords(song);
 
   return (
     <Playback
@@ -117,7 +119,8 @@ export default async function SongPage({
         <PlaybackQuestion seconds={song.length_seconds} />
         <Lyrics
           song={song.id}
-          lines={song.lines}
+          lines={song.lines.map((line, i) => ({ ...line, words: words[i]! }))}
+          readings={await readReadings()}
           video={song.youtube_id}
           offset={lyricsOffset(song)}
           startWasSet={song.first_line_ms !== null}

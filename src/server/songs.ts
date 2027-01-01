@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Song } from "@/lib/pasted-song";
 import type { Video } from "@/lib/video-search";
+import type { Word } from "@/lib/words";
 import { sessionFromCookies } from "./account";
 import type { FoundSong } from "./music";
 
@@ -34,6 +35,8 @@ export type SavedSong = SongCard & {
     text: string;
     start_ms: number | null;
     new_verse: boolean;
+    /** Null until the readings have been worked out. */
+    words: Word[] | null;
   }[];
 };
 
@@ -86,7 +89,7 @@ export async function findSong(id: string): Promise<Answer<SavedSong | null>> {
     await supabase
       .from("songs")
       .select(
-        `${cardColumns}, colors, youtube_id, youtube_seconds, youtube_checked_at, first_line_ms, found_videos, videos_searched_at, lines(id, text, start_ms, new_verse)`,
+        `${cardColumns}, colors, youtube_id, youtube_seconds, youtube_checked_at, first_line_ms, found_videos, videos_searched_at, lines(id, text, start_ms, new_verse, words)`,
       )
       .eq("id", id)
       .order("position", { referencedTable: "lines" })
@@ -232,6 +235,15 @@ export const rememberedVideos = (song: SavedSong) =>
   isNewer(song.videos_searched_at, song.found_videos.length > 0 ? 30 : 1)
     ? song.found_videos
     : null;
+
+/** Saves the words of each line, in the order of the lines. */
+export async function saveWords(
+  id: string,
+  words: Word[][],
+): Promise<Answer<null>> {
+  const supabase = await sessionFromCookies();
+  return read(await supabase.rpc("save_words", { song: id, words }));
+}
 
 export async function deleteSong(id: string): Promise<Answer<null>> {
   if (!isId(id)) return { data: null };

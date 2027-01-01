@@ -330,3 +330,35 @@ test("in karaoke mode the current line grows, the next one is grey and the other
       .not.toBe(plain[0]!.color);
   }
 });
+
+test("readings fit above the line that grows in karaoke mode", async ({
+  page,
+}) => {
+  await paste(
+    page,
+    Array.from(
+      { length: 4 },
+      (_, i) =>
+        `[00:${i + 1}0.00]承る承る承るいつもの角を曲がって駅まで歩いていく`,
+    ).join("\n"),
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await play(page);
+  await moveTo(page, 10);
+  await firstLine(page).click();
+  await karaoke(page).click();
+  for (const mode of ["All", "Romaji"]) {
+    await page.getByRole("button", { name: /^Readings/ }).click();
+    await expect(
+      page.getByRole("button", { name: `Readings ${mode}` }),
+    ).toBeVisible();
+    await expect(current(page).locator("rt").first()).toBeVisible();
+    const right = await current(page)
+      .locator("rt, ruby")
+      .evaluateAll((all) =>
+        Math.max(...all.map((e) => e.getBoundingClientRect().right)),
+      );
+    expect(right, mode).toBeLessThanOrEqual(320);
+  }
+});
