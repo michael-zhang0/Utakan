@@ -1,6 +1,7 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import {
+  appUrl,
   mailboxUrl,
   ownerEmail,
   publishableKey,
@@ -61,6 +62,12 @@ export async function signIn(
   page: Page,
   { email = ownerEmail, using = password } = {},
 ) {
+  // Readings add text to each line, so only the tests about them show them.
+  await page
+    .context()
+    .addCookies([
+      { name: "utakan-readings", value: "none", url: appUrl, httpOnly: true },
+    ]);
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(using);

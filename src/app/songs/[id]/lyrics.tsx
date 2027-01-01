@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useOptimistic,
   useRef,
   useState,
@@ -10,7 +11,9 @@ import {
 import { outlinedButton } from "@/components/button";
 import { Problem } from "@/components/form";
 import { currentLine, isTimed } from "@/lib/follow";
-import { setFirstLine, switchKaraoke } from "./follow-actions";
+import { readingsModes, type ReadingsMode, type Word } from "@/lib/words";
+import { setFirstLine, switchKaraoke, switchReadings } from "./follow-actions";
+import { LineText } from "./line-text";
 import { usePlayback } from "./playback";
 
 type Line = {
@@ -18,6 +21,7 @@ type Line = {
   text: string;
   start_ms: number | null;
   new_verse: boolean;
+  words: Word[] | null;
 };
 
 const pill =
@@ -32,7 +36,8 @@ const columns =
 const narrowColumns =
   "-mr-3.5 grid-cols-[38px_minmax(0,20fr)_minmax(0,3fr)] wide:mr-0 wide:grid-cols-[64px_minmax(0,20fr)_minmax(0,3fr)]";
 const words =
-  "origin-left font-ja text-[23px] leading-normal font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
+  "origin-left font-ja text-[23px] font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
+const readingsNames = { none: "None", all: "All", romaji: "Romaji" };
 const scrollKeys = [
   "ArrowUp",
   "ArrowDown",
@@ -50,6 +55,7 @@ export function Lyrics({
   offset: savedOffset,
   startWasSet,
   karaoke: karaokeBefore,
+  readings: readingsBefore,
 }: {
   song: string;
   lines: Line[];
@@ -59,19 +65,27 @@ export function Lyrics({
   offset: number | null;
   startWasSet: boolean;
   karaoke: boolean;
+  readings: ReadingsMode;
 }) {
   const { video, player, screen, playFrom } = usePlayback();
   const [sung, setSung] = useState<number | null>(null);
   const [karaoke, setKaraoke] = useState(karaokeBefore);
+  const [readings, setReadings] = useState(readingsBefore);
   const [scrolledAway, setScrolledAway] = useState(false);
   const [, startTransition] = useTransition();
   // Lines move at once, before the server has saved it.
   const [offset, setOffset] = useOptimistic(savedOffset);
   const currentItem = useRef<HTMLLIElement>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  // A line, and where it was on the screen before the readings changed.
+  const keep = useRef<{ line: Element; top: number }>(null);
 
   const follows = video !== null && video === saved && offset !== null;
   const current = follows ? sung : null;
+  const hasReadings = lines.some(({ words }) =>
+    words?.some(({ reading }) => reading),
+  );
   const moves = follows && karaoke;
   // Whoever scrolls away wants to read the other lines.
   const dims = moves && !scrolledAway;
@@ -130,7 +144,37 @@ export function Lyrics({
       top: line.top - top - space * 0.4,
       behavior: calm ? "instant" : "smooth",
     });
-  }, [moves, scrolledAway, current, screen]);
+  }, [moves, scrolledAway, current, screen, readings]);
+
+  // Lines are higher with readings, so without this they would slide away.
+  useLayoutEffect(() => {
+    if (!keep.current) return;
+    const { line, top } = keep.current;
+    keep.current = null;
+    window.scrollBy({
+      top: line.getBoundingClientRect().top - top,
+      behavior: "instant",
+    });
+  }, [readings]);
+
+  function nextReadings() {
+    const middle = window.innerHeight / 2;
+    const line = [...list.current!.children].find(
+      (line) => line.getBoundingClientRect().bottom > middle,
+    );
+    if (line && window.scrollY > 0) {
+      keep.current = { line, top: line.getBoundingClientRect().top };
+    }
+    const next =
+      readingsModes[
+        (readingsModes.indexOf(readings) + 1) % readingsModes.length
+      ]!;
+    setReadings(next);
+    startTransition(async () => {
+      // If this fails, the button still works until the page is left.
+      await switchReadings(next).catch(() => undefined);
+    });
+  }
 
   function flipKaraoke() {
     setKaraoke(!karaoke);
@@ -153,8 +197,11 @@ export function Lyrics({
           startWasSet={startWasSet}
         />
       )}
-      <ol className="space-y-3.5 wide:space-y-0">
-        {lines.map(({ id, text, start_ms, new_verse }, index) => {
+      <ol
+        ref={list}
+        className="space-y-3.5 [overflow-anchor:none] wide:space-y-0"
+      >
+        {lines.map(({ id, text, start_ms, new_verse, words: split }, index) => {
           const isCurrent = index === current;
           const isNext = index === (current ?? -1) + 1;
           const isFar = dims && !isCurrent && !isNext;
@@ -200,14 +247,17 @@ export function Lyrics({
                   </span>
                 )}
               </div>
-              <span lang="ja" className={`${words} ${look}`}>
-                {text}
+              <span
+                lang="ja"
+                className={`${words} ${readings === "none" ? "leading-normal" : "leading-[1.95]"} ${look}`}
+              >
+                <LineText text={text} words={split} readings={readings} />
               </span>
             </li>
           );
         })}
       </ol>
-      {isTimed(lines) && (
+      {(isTimed(lines) || hasReadings) && (
         <div
           ref={bar}
           // The negative margin lets it rest near the end of the page.
@@ -221,13 +271,23 @@ export function Lyrics({
               Back to current line
             </button>
           )}
-          <button
-            aria-pressed={karaoke}
-            onClick={flipKaraoke}
-            className={`${pill} ${karaoke ? "bg-cover text-on-cover" : "bg-bar text-on-bar"}`}
-          >
-            Karaoke <b>{karaoke ? "On" : "Off"}</b>
-          </button>
+          {hasReadings && (
+            <button
+              onClick={nextReadings}
+              className={`${pill} bg-bar text-on-bar`}
+            >
+              Readings <b>{readingsNames[readings]}</b>
+            </button>
+          )}
+          {isTimed(lines) && (
+            <button
+              aria-pressed={karaoke}
+              onClick={flipKaraoke}
+              className={`${pill} ${karaoke ? "bg-cover text-on-cover" : "bg-bar text-on-bar"}`}
+            >
+              Karaoke <b>{karaoke ? "On" : "Off"}</b>
+            </button>
+          )}
         </div>
       )}
     </>

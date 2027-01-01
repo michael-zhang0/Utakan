@@ -109,6 +109,24 @@ ever reaches the page's scripts.
 - **`contents` on two wrappers in `MainPage`** lets one player stay at the top of the page on
   a phone and in the left column on a computer. Moving it between places would restart it.
 
+## Readings
+
+- **kuromoji splits lyrics into words and reads them, on the server.** It needs no key, and
+  lyrics are sent nowhere. In a test with 315 lines from 8 songs, about 12 had a wrong
+  reading. UniDic, a newer dictionary, read some of those right, but it gives とおり as トーリ,
+  which cannot be shown as furigana.
+- **The words are worked out when a song is opened, and then saved.** Loading the dictionary
+  takes about half a second and 340 MB of memory, and songs from before need no extra step. A
+  migration that empties `lines.words` makes the app work all of them out again.
+- **A reading is saved as it is said,** so the particle は is わ. Kana are never shown above
+  kana, so only romaji shows the difference.
+- **An inflected word is one word with its dictionary form.** That is what a learner knows,
+  and romaji is easier to read as aruita than as arui ta.
+- **`src/server/words.ts` has a short list of fixes** for numbers that kuromoji reads one sign
+  at a time, such as 二人.
+- **`outputFileTracingIncludes` in `next.config.ts` puts the dictionary online,** because the
+  app opens its files by name and Next.js would not notice them.
+
 ## Agreed, not built yet
 
 - **Vercel** to put a copy online.

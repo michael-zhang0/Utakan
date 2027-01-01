@@ -4,7 +4,8 @@ Learn kanji from Japanese songs you love. Synced lyrics, furigana that disappear
 learn, and spaced-repetition flashcards. Self-hosted.
 
 **Status:** just started. You can create your account, choose your colors, find or paste
-songs and read their lyrics. The other features above do not exist yet.
+songs, play them with synced lyrics, and show readings above the kanji. The other features
+above do not exist yet.
 
 ## Run your own copy
 
@@ -51,4 +52,6 @@ responsible for the lyrics you add to it.
 
 ## License
 
-The code is under the [MIT license](LICENSE).
+The code is under the [MIT license](LICENSE). Readings come from
+[kuromoji](https://github.com/takuyaa/kuromoji.js) and its IPADIC dictionary, which have
+[their own licenses](https://github.com/takuyaa/kuromoji.js/blob/master/NOTICE.md).
