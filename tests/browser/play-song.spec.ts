@@ -160,6 +160,8 @@ test("on a computer the header is on top, with the video left of the lyrics", as
   const inHeader = page.getByRole("banner").locator("img");
   const inColumn = page.locator("img:not(header img)");
   await expect(inColumn).toBeVisible();
+  const waiting = (await inColumn.boundingBox())!;
+  expect(waiting.width).toBeCloseTo(waiting.height, 0);
   await expectLayout();
 
   await play(page);

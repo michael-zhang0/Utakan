@@ -66,7 +66,7 @@ export function SearchForm({
         const typed = new FormData(event.currentTarget).get("q");
         asked.current = String(typed).trim();
       }}
-      className="mt-5 flex items-end gap-2.5 wide:mt-0 wide:text-lg"
+      className="mt-5 flex items-end gap-2.5 wide:mt-0 wide:w-[38%] wide:shrink-0 wide:text-lg"
     >
       <div className="min-w-0 grow">
         <TextField
