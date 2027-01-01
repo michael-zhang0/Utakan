@@ -23,6 +23,10 @@ type Line = {
 const pill =
   "pointer-events-auto min-h-12 rounded-full border-[1.5px] border-paper px-5 wide:min-h-14 wide:px-7";
 const textButton = "min-h-11 min-w-11 underline underline-offset-4";
+// The line being sung grows without taking more space, so nothing around it moves. The
+// width leaves room for that on the right, where the page has a margin of 20 pixels.
+const words =
+  "max-w-[min(100%,calc((100%+20px)/1.08))] origin-left font-ja text-[23px] leading-normal font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
 const scrollKeys = [
   "ArrowUp",
   "ArrowDown",
@@ -75,10 +79,8 @@ export function Lyrics({
           : currentLine(lines, Math.round(seconds * 1000) - offset),
       );
     }, 50);
-    return () => {
-      clearInterval(timer);
-      setSung(null);
-    };
+    // Keeps the line, because new lines also arrive whenever the server saves something.
+    return () => clearInterval(timer);
   }, [follows, lines, offset, player]);
 
   useEffect(() => {
@@ -146,9 +148,17 @@ export function Lyrics({
       <ol className="space-y-3.5 wide:space-y-0">
         {lines.map(({ id, text, start_ms, new_verse }, index) => {
           const isCurrent = index === current;
+          const isNext = index === (current ?? -1) + 1;
+          const look = !moves
+            ? ""
+            : isCurrent
+              ? "scale-108 text-cover-text"
+              : isNext
+                ? ""
+                : "text-ink-soft/70";
           const number = (
             <span
-              className={`grid size-8 place-items-center rounded-full wide:size-11 ${isCurrent ? "bg-cover text-on-cover" : ""}`}
+              className={`grid size-8 place-items-center rounded-full transition-colors duration-300 motion-reduce:transition-none wide:size-11 ${isCurrent ? "bg-cover text-on-cover" : ""}`}
             >
               {index + 1}
             </span>
@@ -178,10 +188,7 @@ export function Lyrics({
                   </span>
                 )}
               </div>
-              <span
-                lang="ja"
-                className={`font-ja text-[23px] leading-normal font-semibold wrap-anywhere wide:text-[clamp(24px,2.2vw,44px)] ${moves && current !== null ? (isCurrent ? "text-cover-text" : "text-ink-soft") : ""}`}
-              >
+              <span lang="ja" className={`${words} ${look}`}>
                 {text}
               </span>
             </li>

@@ -244,3 +244,72 @@ test("karaoke keeps the line in view until the page is scrolled by hand", async 
   await page.reload();
   await expect(karaoke(page)).toHaveAttribute("aria-pressed", "true");
 });
+
+test("in karaoke mode the current line grows, and only the next one is not faded", async ({
+  page,
+}) => {
+  const words = "いつもの角を曲がって駅までゆっくり歩いていく".repeat(3);
+  await paste(
+    page,
+    Array.from({ length: 6 }, (_, i) => `[00:${i + 1}0.00]${words}`).join("\n"),
+  );
+  const look = () =>
+    page.locator("main li > [lang=ja]").evaluateAll((lines) =>
+      lines.map((line) => ({
+        color: getComputedStyle(line).color,
+        // Without what makes it bigger on the screen.
+        height: (line as HTMLElement).offsetHeight,
+        scale:
+          line.getBoundingClientRect().height /
+          (line as HTMLElement).offsetHeight,
+      })),
+    );
+  const size = () => page.evaluate(() => document.body.scrollHeight);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    await play(page);
+    if (await firstLine(page).isVisible()) {
+      await moveTo(page, 10);
+      await firstLine(page).click();
+    }
+    await moveTo(page, 30);
+    await expect(current(page)).toHaveText(/^3/);
+    if ((await karaoke(page).getAttribute("aria-pressed")) === "true") {
+      await karaoke(page).click();
+    }
+    const plain = await look();
+    const before = await size();
+    expect(new Set(plain.map(({ color }) => color)).size).toBe(1);
+    for (const { scale } of plain) expect(scale).toBeCloseTo(1, 1);
+
+    await karaoke(page).click();
+    await expect(karaoke(page)).toHaveAttribute("aria-pressed", "true");
+    for (const sung of [2, 3]) {
+      await moveTo(page, (sung + 1) * 10);
+      await expect(current(page)).toHaveText(new RegExp(`^${sung + 1}`));
+      const lines = await look();
+      lines.forEach(({ scale }, i) =>
+        expect(scale, `${width}`).toBeCloseTo(i === sung ? 1.08 : 1, 1),
+      );
+      const faded = lines[0]!.color;
+      expect(lines[sung + 1]!.color).toBe(plain[0]!.color);
+      expect(faded).not.toBe(plain[0]!.color);
+      expect(lines[sung]!.color).not.toBe(faded);
+      expect(lines[5]!.color).toBe(faded);
+      expect(lines.map((l) => l.height)).toEqual(plain.map((l) => l.height));
+      expect(await size()).toBe(before);
+      const sideways = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(sideways, `${width}`).toBe(false);
+    }
+  }
+});
