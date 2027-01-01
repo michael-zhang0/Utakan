@@ -4,6 +4,7 @@ import {
   expectSignedIn,
   linkFromEmail,
   pasteSong,
+  showCovers,
   signIn,
   startFresh,
 } from "./helpers";
@@ -41,6 +42,14 @@ async function openSong(page: Page) {
   await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
 }
 
+const foundSong = "/songs/add/check?q=夜道&track=1&lyrics=11";
+
+async function openFoundSong(page: Page) {
+  await openAsOwner(page, foundSong);
+  await page.getByRole("button", { name: "Add to my songs" }).click();
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+}
+
 const screens: Record<string, (page: Page) => Promise<unknown>> = {
   "sign-up": (page) => page.goto("/sign-up"),
   "sign-in": (page) => page.goto("/sign-in"),
@@ -48,6 +57,19 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
   "choose-password": (page) => openLinkFromEmail(page, "/sign-up"),
   songs: (page) => openAsOwner(page, "/"),
   "paste a song": (page) => openAsOwner(page, "/songs/paste"),
+  "add a song": (page) => openAsOwner(page, "/songs/add"),
+  "search results": (page) => openAsOwner(page, "/songs/add?q=夜道"),
+  "check a song": (page) => openAsOwner(page, foundSong),
+  "found song": openFoundSong,
+  "edit found song": async (page) => {
+    await openFoundSong(page);
+    await page.getByRole("link", { name: "Edit" }).click();
+    await expect(page.getByRole("heading", { name: "Color" })).toBeVisible();
+  },
+  "songs with a cover": async (page) => {
+    await openFoundSong(page);
+    await page.goto("/");
+  },
   song: openSong,
   "edit song": async (page) => {
     await openSong(page);
@@ -72,6 +94,7 @@ const screens: Record<string, (page: Page) => Promise<unknown>> = {
 };
 
 test.beforeEach(startFresh);
+test.beforeEach(({ page }) => showCovers(page));
 
 for (const [screen, open] of Object.entries(screens)) {
   test(`the ${screen} page fits every width`, async ({ page }) => {

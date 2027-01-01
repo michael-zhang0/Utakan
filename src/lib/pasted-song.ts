@@ -18,6 +18,11 @@ const longestName = 200;
 const longestLine = 500;
 const mostLines = 500;
 
+/** Whether the database would refuse these lines. */
+export const tooLong = (lines: Line[]) =>
+  lines.length > mostLines ||
+  lines.some(({ text }) => [...text].length > longestLine);
+
 /** Finds the video in a YouTube link, without opening the link. */
 export function youtubeId(link: string) {
   const address = /^https?:\/\//i.test(link) ? link : `https://${link}`;
@@ -57,10 +62,12 @@ export function checkPastedSong(
       problem: `These lyrics have ${lines.length} lines. A song can have up to ${mostLines} lines.`,
     };
   }
-  const tooLong = lines.findIndex(({ text }) => [...text].length > longestLine);
-  if (tooLong >= 0) {
+  const longLine = lines.findIndex(
+    ({ text }) => [...text].length > longestLine,
+  );
+  if (longLine >= 0) {
     return {
-      problem: `Split line ${tooLong + 1}. A line can have up to ${longestLine} characters.`,
+      problem: `Split line ${longLine + 1}. A line can have up to ${longestLine} characters.`,
     };
   }
   const id = link ? youtubeId(link) : null;

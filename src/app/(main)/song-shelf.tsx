@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Cover } from "@/components/cover";
 import { Problem } from "@/components/form";
+import { coverStyle } from "@/lib/cover";
+import { formatLength } from "@/lib/song-search";
 import type { SongCard } from "@/server/songs";
 import type { SongsView } from "@/server/songs-view";
 import { saveSongsView } from "./actions";
@@ -78,25 +81,45 @@ export function SongShelf({
   );
 }
 
+const styleOf = ({ color, use_app_color }: SongCard) =>
+  coverStyle(use_app_color ? null : color);
+
 function Grid({ songs }: { songs: SongCard[] }) {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(124px,1fr))] gap-4 wide:grid-cols-4">
       <li>
-        <AddLink className="aspect-5/7">Add a song</AddLink>
+        <AddLink className="h-full min-h-50">Add a song</AddLink>
       </li>
-      {songs.map(({ id, title, artist }) => (
-        <li key={id}>
+      {songs.map((song) => (
+        <li key={song.id}>
           <Link
-            href={`/songs/${id}`}
+            href={`/songs/${song.id}`}
             lang="ja"
-            className="flex aspect-5/7 flex-col justify-between gap-2 rounded-[18px] bg-cover p-3.5 font-ja font-semibold text-on-cover"
+            style={styleOf(song)}
+            className={`flex h-full flex-col overflow-hidden rounded-[18px] bg-cover font-ja font-semibold text-on-cover ${song.cover ? "" : "aspect-5/7 justify-between gap-2 p-3.5"}`}
           >
-            <span className="line-clamp-4 text-[26px] leading-tight wrap-anywhere wide:text-[clamp(22px,1.9vw,38px)]">
-              {title}
-            </span>
-            <span className="line-clamp-2 text-sm wrap-anywhere wide:text-[0.85em]">
-              {artist}
-            </span>
+            {song.cover ? (
+              <>
+                <Cover cover={song.cover} size={500} className="w-full" />
+                <span className="px-3.5 pt-2 pb-3">
+                  <span className="block truncate text-[21px] leading-tight wide:text-[1.4em]">
+                    {song.title}
+                  </span>
+                  <span className="block truncate text-sm wide:text-[0.85em]">
+                    {song.artist}
+                  </span>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="line-clamp-4 text-[26px] leading-tight wrap-anywhere wide:text-[clamp(22px,1.9vw,38px)]">
+                  {song.title}
+                </span>
+                <span className="line-clamp-2 text-sm wrap-anywhere wide:text-[0.85em]">
+                  {song.artist}
+                </span>
+              </>
+            )}
           </Link>
         </li>
       ))}
@@ -108,31 +131,40 @@ function List({ songs }: { songs: SongCard[] }) {
   return (
     <ul className="-mt-1">
       <li>
-        <Link href="/songs/paste" className={`${row} font-bold`}>
+        <Link href="/songs/add" className={`${row} font-bold`}>
           <span className={`${rowCover} border-[1.5px] border-ink`}>
             <Plus />
           </span>
           Add a song
         </Link>
       </li>
-      {songs.map(({ id, title, artist }) => (
-        <li key={id}>
-          <Link href={`/songs/${id}`} className={row}>
-            <span
-              lang="ja"
-              aria-hidden
-              className={`${rowCover} bg-cover font-ja text-[26px] font-semibold text-on-cover wide:text-4xl`}
-            >
-              {[...title][0]}
-            </span>
-            <span lang="ja" className="min-w-0 font-ja font-semibold">
+      {songs.map((song) => (
+        <li key={song.id}>
+          <Link href={`/songs/${song.id}`} className={row}>
+            {song.cover ? (
+              <Cover cover={song.cover} size={250} className={rowCover} />
+            ) : (
+              <span
+                lang="ja"
+                aria-hidden
+                className={`${rowCover} bg-cover font-ja text-[26px] font-semibold text-on-cover wide:text-4xl`}
+              >
+                {[...song.title][0]}
+              </span>
+            )}
+            <span lang="ja" className="min-w-0 grow font-ja font-semibold">
               <span className="block truncate text-xl wide:text-[1.4em]">
-                {title}
+                {song.title}
               </span>
               <span className="block truncate text-sm text-ink-soft wide:text-[0.9em]">
-                {artist}
+                {song.artist}
               </span>
             </span>
+            {song.length_seconds && (
+              <span className="hidden text-ink-soft tabular-nums wide:block">
+                {formatLength(song.length_seconds)}
+              </span>
+            )}
           </Link>
         </li>
       ))}

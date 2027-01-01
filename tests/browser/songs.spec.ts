@@ -24,6 +24,7 @@ test("a pasted song opens on its own page and is first in Songs", async ({
   page,
 }) => {
   await page.getByRole("link", { name: "Add your first song" }).click();
+  await page.getByRole("link", { name: "Paste the lyrics" }).click();
   await pasteSong(page, { title: "散歩", artist: "駅前合唱団", lyrics });
 
   await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}$/);
@@ -37,6 +38,7 @@ test("a pasted song opens on its own page and is first in Songs", async ({
 
   await page.getByRole("link", { name: "Songs" }).click();
   await page.getByRole("link", { name: "Add a song" }).click();
+  await page.getByRole("link", { name: "Paste the lyrics" }).click();
   await pasteSong(page, { title: "Lantern", artist: "駅前合唱団", lyrics });
   await page.getByRole("link", { name: "Songs" }).click();
   await expect(cards(page)).toHaveText([/Add a song/, /Lantern/, /散歩/]);

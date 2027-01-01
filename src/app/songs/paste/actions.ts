@@ -3,11 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { checkPastedSong, type PastedFields } from "@/lib/pasted-song";
 import { requireOwner } from "@/server/account";
-import { unreachable } from "@/server/messages";
+import { readColors } from "@/server/cover";
+import { outdated, unreachable } from "@/server/messages";
+import { findTrack } from "@/server/music";
 import { addPastedSong } from "@/server/songs";
 
 export async function savePastedSong(
   fields: PastedFields,
+  /** The song on Deezer whose cover to use. */
+  trackId: string | null,
 ): Promise<{ id: string; problem?: never } | { id?: never; problem: string }> {
   await requireOwner();
   // A request can hold anything, whatever the page's own check said.
@@ -20,13 +24,14 @@ export async function savePastedSong(
   });
   if (!checked.song) return { problem: checked.problem };
 
-  const { data: id, problem } = await addPastedSong(checked.song);
-  if (problem === "unreachable") return { problem: unreachable };
+  const track = trackId ? await findTrack(String(trackId)) : null;
+  const colors = await readColors(track?.cover ?? null);
+  const { data: id, problem } = await addPastedSong(
+    checked.song,
+    track ? { ...track, colors, color: colors[0] ?? null } : undefined,
+  );
   if (problem) {
-    return {
-      problem:
-        "Your database does not have the tables for songs yet. The setup guide, docs/setup.md, says how to add them.",
-    };
+    return { problem: problem === "unreachable" ? unreachable : outdated };
   }
   revalidatePath("/");
   return { id };

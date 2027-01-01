@@ -94,6 +94,50 @@ test("adding the same song at the same moment keeps one copy", async () => {
   expect((await owner.from("lines").select("id")).data).toHaveLength(2);
 });
 
+test("only the owner can change a song's color, and only to one of its cover", async () => {
+  const { owner, id } = await ownerWithSong();
+  const { data: withCover } = await owner.rpc("add_song", {
+    ...song,
+    source: "lrclib",
+    source_id: "2",
+    cover: `https://cdn-images.dzcdn.net/images/cover/${"a".repeat(32)}/500x500-000000-80-0-0.jpg`,
+    colors: ["#2140c4", "#ffe08a"],
+    color: "#2140c4",
+  });
+  const color = (client: typeof owner, change: object) =>
+    client.from("songs").update(change).eq("id", withCover).select("color");
+
+  expect((await color(owner, { color: "#ffe08a" })).data).toHaveLength(1);
+  expect((await color(owner, { color: "#000000" })).error?.code).toBe("23514");
+  expect((await color(owner, { title: "x" })).error?.code).toBe("42501");
+  expect((await color(stranger, { color: "#2140c4" })).error?.code).toBe(
+    "42501",
+  );
+  const other = await signedIn("other@example.com");
+  expect((await color(other, { color: "#2140c4" })).data).toEqual([]);
+
+  const { data } = await owner.from("songs").select("id, color, cover");
+  expect(data).toContainEqual({ id, color: null, cover: null });
+  expect(data).toContainEqual(
+    expect.objectContaining({ id: withCover, color: "#ffe08a" }),
+  );
+});
+
+test("a cover can only be a picture on Deezer", async () => {
+  const { owner } = await ownerWithSong();
+  for (const cover of [
+    "https://example.com/images/cover/x.jpg",
+    "javascript:alert(1)",
+  ]) {
+    const { error } = await owner.rpc("add_song", {
+      ...song,
+      source_id: cover,
+      cover,
+    });
+    expect(error?.code, cover).toBe("23514");
+  }
+});
+
 test("removing a song removes its lines", async () => {
   const { owner, id } = await ownerWithSong();
   await owner.from("songs").delete().eq("id", id);

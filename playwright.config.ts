@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import {
   appUrl,
@@ -14,6 +15,7 @@ const settings = {
   SUPABASE_PUBLISHABLE_KEY: publishableKey,
   SUPABASE_SECRET_KEY: secretKey,
   OWNER_EMAIL: ownerEmail,
+  NODE_OPTIONS: `--import ${pathToFileURL("tests/browser/music-stand-in.mjs")}`,
 };
 
 // Tests the built app, so run `npm run build` first.

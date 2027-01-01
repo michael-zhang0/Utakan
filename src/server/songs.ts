@@ -2,20 +2,41 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Song } from "@/lib/pasted-song";
 import { sessionFromCookies } from "./account";
+import type { FoundSong } from "./music";
 
 /** `outdated` means that the newest tables were never added, see docs/setup.md. */
 export type DatabaseProblem = "unreachable" | "outdated";
 type Answer<T> =
   { data: T; problem?: never } | { data?: never; problem: DatabaseProblem };
 
-export type SongCard = { id: string; title: string; artist: string };
+export type SongCard = {
+  id: string;
+  title: string;
+  artist: string;
+  length_seconds: number | null;
+  cover: string | null;
+  /** The cover's color for this song, or null if it has none. */
+  color: string | null;
+  use_app_color: boolean;
+};
 export type SavedSong = SongCard & {
+  colors: string[];
   youtube_id: string | null;
   lines: { id: string; text: string; new_verse: boolean }[];
 };
 
-// What the database answers when it does not know a table or a function.
-const unknownNames = ["PGRST202", "PGRST205", "42P01", "42883"];
+/** A cover, and the colors found in it. */
+export type CoverColors = {
+  cover: string | null;
+  colors: string[];
+  color: string | null;
+};
+
+const cardColumns =
+  "id, title, artist, length_seconds, cover, color, use_app_color";
+
+// What the database answers when it does not know a table, a function or a column.
+const unknownNames = ["PGRST202", "PGRST205", "42P01", "42883", "42703"];
 
 function read<T>({
   data,
@@ -40,7 +61,7 @@ export async function listSongs() {
   return read<SongCard[]>(
     await supabase
       .from("songs")
-      .select("id, title, artist")
+      .select(cardColumns)
       .order("added_at", { ascending: false }),
   );
 }
@@ -52,15 +73,25 @@ export async function findSong(id: string): Promise<Answer<SavedSong | null>> {
   return read(
     await supabase
       .from("songs")
-      .select("id, title, artist, youtube_id, lines(id, text, new_verse)")
+      .select(`${cardColumns}, colors, youtube_id, lines(id, text, new_verse)`)
       .eq("id", id)
       .order("position", { referencedTable: "lines" })
       .maybeSingle(),
   );
 }
 
+const toRows = (lines: Song["lines"]) =>
+  lines.map(({ text, startMs, newVerse }) => ({
+    text,
+    start_ms: startMs,
+    new_verse: newVerse,
+  }));
+
 /** Gives the id of the new song, or of the same one if it was pasted before. */
-export async function addPastedSong({ title, artist, youtubeId, lines }: Song) {
+export async function addPastedSong(
+  { title, artist, youtubeId, lines }: Song,
+  found?: { album: string; seconds: number } & CoverColors,
+) {
   const supabase = await sessionFromCookies();
   return read<string>(
     await supabase.rpc("add_song", {
@@ -71,13 +102,49 @@ export async function addPastedSong({ title, artist, youtubeId, lines }: Song) {
         .update(JSON.stringify([title, artist, lines]))
         .digest("hex"),
       youtube_id: youtubeId,
-      lines: lines.map(({ text, startMs, newVerse }) => ({
-        text,
-        start_ms: startMs,
-        new_verse: newVerse,
-      })),
+      lines: toRows(lines),
+      ...(found && {
+        album: found.album || null,
+        length_seconds: found.seconds,
+        cover: found.cover,
+        colors: found.colors,
+        color: found.color,
+      }),
     }),
   );
+}
+
+/** Gives the id of the new song, or of the same one if it was added before. */
+export async function addFoundSong(
+  song: FoundSong,
+  { colors, color }: Omit<CoverColors, "cover">,
+) {
+  const supabase = await sessionFromCookies();
+  return read<string>(
+    await supabase.rpc("add_song", {
+      title: song.title,
+      artist: song.artist,
+      source: "lrclib",
+      source_id: String(song.lyricsId),
+      youtube_id: null,
+      lines: toRows(song.lines),
+      album: song.album || null,
+      length_seconds: Math.round(song.seconds),
+      cover: song.cover,
+      colors,
+      color,
+    }),
+  );
+}
+
+/** Changes which color a song uses. */
+export async function changeColor(
+  id: string,
+  change: { color?: string; use_app_color: boolean },
+): Promise<Answer<null>> {
+  if (!isId(id)) return { data: null };
+  const supabase = await sessionFromCookies();
+  return read(await supabase.from("songs").update(change).eq("id", id));
 }
 
 export async function deleteSong(id: string): Promise<Answer<null>> {
