@@ -178,7 +178,7 @@ export function Lyrics({
               key={id}
               ref={isCurrent ? currentItem : undefined}
               aria-current={isCurrent || undefined}
-              className={`grid items-baseline ${karaoke ? narrowColumns : columns} wide:border-b wide:border-line wide:py-4 ${new_verse ? "mt-11" : ""}`}
+              className={`grid items-baseline ${karaoke ? narrowColumns : columns} wide:border-b wide:border-line wide:py-4 ${new_verse ? "mt-6 wide:mt-5" : ""}`}
             >
               <div
                 className={`-my-1.5 -ml-3 font-ja text-sm font-semibold transition-colors duration-300 select-none motion-reduce:transition-none wide:-ml-2 wide:text-xl ${isFar ? "text-ink-soft/30" : "text-ink-soft"}`}
