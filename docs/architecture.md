@@ -80,6 +80,27 @@ ever reaches the page's scripts.
 - **The tests never contact either service.** `tests/browser/music-stand-in.mjs` answers
   instead, with made-up songs.
 
+## Playing songs
+
+- **The video is found the first time a song is played, and then saved.** YouTube allows 100
+  searches a day, so nothing is searched in advance.
+- **A match is only sure if the artist, the title and the length fit.** In a test with 30
+  songs, 20 had such a video. For the others the page offers up to three and asks once,
+  because a wrong version would put the lyrics out of step.
+- **"Artist - Topic" channels hold the official audio,** and YouTube writes "Provided to
+  YouTube by" below it. Searching for those words finds it far more often than the names
+  alone. Other artists' covers have such channels too, so the artist must fit.
+- **Names are compared in Japanese and in romaji.** YouTube often has 米津玄師 as Kenshi
+  Yonezu. Deezer knows both, so `findNames` asks it.
+- **A saved video is looked up again after 30 days,** because YouTube does not allow keeping
+  its data for longer without checking it.
+- **YouTube's script loads only after Play is tapped,** so reading a song sends nothing
+  there.
+- **Nothing may cover the player, and it is at least 200 pixels high.** Those are YouTube's
+  rules. The player replaces the cover instead of lying on it.
+- **`contents` on two wrappers in `MainPage`** lets one player stay at the top of the page on
+  a phone and in the left column on a computer. Moving it between places would restart it.
+
 ## Agreed, not built yet
 
 - **Vercel** to put a copy online.

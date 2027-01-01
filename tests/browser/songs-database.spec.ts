@@ -123,6 +123,23 @@ test("only the owner can change a song's color, and only to one of its cover", a
   );
 });
 
+test("only the owner can change a song's video, and only to a video", async () => {
+  const { owner, id } = await ownerWithSong();
+  const video = (client: typeof owner, change: object) =>
+    client.from("songs").update(change).eq("id", id).select("youtube_id");
+  const right = { youtube_id: "aaaaaaaaaaa", youtube_seconds: 120 };
+
+  expect((await video(owner, right)).data).toEqual([
+    { youtube_id: "aaaaaaaaaaa" },
+  ]);
+  expect((await video(owner, { youtube_id: "not a video" })).error?.code).toBe(
+    "23514",
+  );
+  expect((await video(stranger, right)).error?.code).toBe("42501");
+  const other = await signedIn("other@example.com");
+  expect((await video(other, right)).data).toEqual([]);
+});
+
 test("a cover can only be a picture on Deezer", async () => {
   const { owner } = await ownerWithSong();
   for (const cover of [

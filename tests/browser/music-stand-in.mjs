@@ -1,5 +1,5 @@
 // Loaded into the app before it starts, see playwright.config.ts. Answers instead of
-// Deezer and LRCLIB, so that the tests never depend on them or download real lyrics. All
+// Deezer, LRCLIB and YouTube, so that the tests never depend on them or download real lyrics. All
 // songs here are made up. A search for "no covers" or "no lyrics" makes one of them fail.
 import sharp from "sharp";
 
@@ -76,6 +76,27 @@ const lyrics = [
   entry(15, "夜道を歩く猫", "縁側クラブ", "縁側", 180, { instrumental: true }),
 ];
 
+// What YouTube has. The artists' names and some titles are in romaji there.
+const clip = (id, title, channelTitle, duration, more) => ({
+  id,
+  snippet: { title, channelTitle },
+  contentDetails: { duration, licensedContent: true },
+  status: { embeddable: true },
+  ...more,
+});
+const videos = [
+  clip("toomawari01", "Toomawari", "Yomichi no Kai - Topic", "PT3M43S"),
+  clip("toomawari02", "夜道の会「遠回り」MV", "夜道の会", "PT4M10S"),
+  clip("blocked5678", "Toomawari", "Yomichi no Kai - Topic", "PT3M42S", {
+    status: { embeddable: false },
+  }),
+  clip("kaerimichi1", "夜道の会「帰り道」MV", "夜道の会", "PT4M31S"),
+  clip("kaerimichi2", "Kaerimichi (Live)", "Yomichi no Kai - Topic", "PT4M6S"),
+  clip("someoneelse", "帰り道", "別の人 - Topic", "PT5M"),
+  clip("pasted56789", "散歩の歌", "駅前合唱団", "PT2M"),
+];
+const romaji = { 遠回り: "Toomawari", 帰り道: "Kaerimichi" };
+
 // Blue with some yellow, only greys, and red.
 const pictures = {
   a: ["#2140c4", "#ffe08a"],
@@ -95,9 +116,42 @@ function draw([color, other]) {
 const has = (query, ...names) =>
   names.some((name) => name.includes(query) || query.includes(name));
 
-async function answer({ hostname, pathname, searchParams }) {
+async function answer({ hostname, pathname, searchParams }, language) {
   const query = searchParams.get("q") ?? searchParams.get("track_name") ?? "";
+  if (hostname === "youtube.googleapis.com") {
+    if (query.includes("used up")) {
+      return Response.json(
+        { error: { errors: [{ reason: "quotaExceeded" }] } },
+        { status: 403 },
+      );
+    }
+    if (pathname.endsWith("/search")) {
+      const items = /遠回り|帰り道/.test(query) ? videos : [];
+      return Response.json({
+        items: items.map(({ id }) => ({ id: { videoId: id } })),
+      });
+    }
+    const ids = searchParams.get("id").split(",");
+    return Response.json({
+      items: videos.filter(({ id }) => ids.includes(id)),
+    });
+  }
   if (hostname === "api.deezer.com") {
+    if (pathname === "/search/artist") {
+      const found = query === "夜道の会";
+      return Response.json({
+        data: found ? [{ id: 7, name: "Yomichi no Kai" }] : [],
+      });
+    }
+    if (pathname === "/artist/7/top") {
+      const own = tracks.filter(({ artist }) => artist.name === "夜道の会");
+      return Response.json({
+        data: own.map((track) => ({
+          ...track,
+          title: language === "en" ? romaji[track.title] : track.title,
+        })),
+      });
+    }
     if (query.includes("no covers")) return new Response("", { status: 503 });
     if (pathname === "/search") {
       return Response.json({
@@ -132,5 +186,8 @@ async function answer({ hostname, pathname, searchParams }) {
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, options) => {
   const address = input instanceof Request ? input.url : String(input);
-  return (await answer(new URL(address))) ?? realFetch(input, options);
+  const language = new Headers(options?.headers).get("Accept-Language");
+  return (
+    (await answer(new URL(address), language)) ?? realFetch(input, options)
+  );
 };

@@ -83,6 +83,20 @@ part of an emailed link that Utakan needs. In Vercel, open **Deployment Protecti
 **Vercel Authentication** off and save. Test versions are then open to anyone with their
 address, but Utakan's own sign-in still locks them, and they only use `utakan-test`.
 
+To let Utakan find a song's video on YouTube, add a fifth setting, `YOUTUBE_API_KEY`, for
+both **Production** and **Preview**. It is free. Without it, you paste a link to each video
+yourself.
+
+1. [Create a project](https://console.cloud.google.com/projectcreate) in Google Cloud.
+2. With that project selected, open
+   [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com)
+   and choose **Enable**.
+3. In [Credentials](https://console.cloud.google.com/apis/credentials), choose **Create
+   credentials**, then **API key**. Under **API restrictions**, allow only YouTube Data API
+   v3, so that the key is of no use for anything else.
+
+YouTube allows 100 searches a day. A song takes one or two, once.
+
 Do not add `NEXT_PUBLIC_` to the names, because that would send the values to every
 visitor. Settings only reach versions built after you save them, so redeploy afterwards.
 
@@ -109,6 +123,8 @@ The test project and the real project have separate accounts, so you do this onc
   you change one.
 - **"The database needs an update".** This version needs tables that your database does not
   have. Do step 2 for the project that this copy uses.
+- **"YouTube refused this copy's key".** Check that the YouTube Data API v3 is enabled in the
+  same Google Cloud project as the key, and that the key is allowed to use it.
 - **"The database cannot be reached".** Supabase pauses free projects after about a week
   without use. Open the project in Supabase and resume it. Your data stays.
 - **"Open this page from the link in your email", but you did.** Another page came in

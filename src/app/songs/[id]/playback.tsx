@@ -1,0 +1,201 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
+import { Problem } from "@/components/form";
+import { formatLength } from "@/lib/song-search";
+import type { Video } from "@/lib/video-search";
+import { cannotPlayHere, loadYouTube } from "@/lib/youtube-player";
+import {
+  chooseVideo,
+  findVideoToPlay,
+  type VideoAnswer,
+} from "./video-actions";
+import { VideoList } from "./video-list";
+
+type Playback = {
+  video: string | null;
+  choices: Video[];
+  problem: string | null;
+  pending: boolean;
+  play: () => void;
+  close: () => void;
+  choose: (id: string) => void;
+  onError: (code: number) => void;
+};
+
+const Context = createContext<Playback | null>(null);
+function usePlayback() {
+  const playback = useContext(Context);
+  if (!playback) throw new Error("Only for pages inside Playback");
+  return playback;
+}
+
+const noAnswer = "Utakan did not answer. Try again in a minute.";
+
+/** Lets the parts of a song's page share one player. */
+export function Playback({
+  song,
+  ready,
+  children,
+}: {
+  song: string;
+  /** The saved video, if it can be played without asking the server first. */
+  ready: string | null;
+  children: ReactNode;
+}) {
+  const [video, setVideo] = useState<string | null>(null);
+  const [choices, setChoices] = useState<Video[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [broken, setBroken] = useState<string[]>([]);
+  const [pending, startTransition] = useTransition();
+
+  function show(answer: VideoAnswer) {
+    setVideo(answer.video ?? null);
+    setChoices(answer.choices ?? []);
+    setProblem(answer.problem ?? null);
+  }
+  const ask = (question: () => Promise<VideoAnswer>) =>
+    startTransition(async () => {
+      let answer: VideoAnswer;
+      try {
+        answer = await question();
+      } catch {
+        answer = { problem: noAnswer };
+      }
+      startTransition(() => show(answer));
+    });
+
+  const playback: Playback = {
+    video,
+    choices,
+    problem,
+    pending,
+    play() {
+      if (ready && !broken.includes(ready)) show({ video: ready });
+      else ask(() => findVideoToPlay(song, broken));
+    },
+    close: () => setVideo(null),
+    choose: (id) => ask(() => chooseVideo(song, id)),
+    onError(code) {
+      if (!video) return;
+      if (!cannotPlayHere(code)) {
+        show({ problem: "YouTube could not play the video. Try again." });
+        return;
+      }
+      const without = [...broken, video];
+      setBroken(without);
+      setVideo(null);
+      ask(() => findVideoToPlay(song, without));
+    },
+  };
+  return <Context value={playback}>{children}</Context>;
+}
+
+/** YouTube's own player. Its rules say that nothing may cover it or make it smaller. */
+export function Player() {
+  const { video, onError } = usePlayback();
+  const place = useRef<HTMLDivElement>(null);
+  const report = useRef(onError);
+  useEffect(() => {
+    report.current = onError;
+  });
+
+  useEffect(() => {
+    if (!video) return;
+    let closed = false;
+    let player: { destroy: () => void } | undefined;
+    // YouTube replaces this element, so React must not know it.
+    const frame = document.createElement("div");
+    place.current!.replaceChildren(frame);
+    loadYouTube().then(
+      (youtube) => {
+        if (closed) return;
+        player = new youtube.Player(frame, {
+          videoId: video,
+          width: "100%",
+          height: "100%",
+          // Without `playsinline`, iPhones play every video in full screen.
+          playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+          events: {
+            onError: ({ data }) => {
+              if (!closed) report.current(data);
+            },
+          },
+        });
+      },
+      () => {
+        if (!closed) report.current(0);
+      },
+    );
+    return () => {
+      closed = true;
+      player?.destroy();
+    };
+  }, [video]);
+
+  if (!video) return null;
+  return (
+    <div
+      ref={place}
+      className="sticky top-0 z-10 aspect-video max-h-[50dvh] min-h-[200px] w-full bg-bar wide:static"
+    />
+  );
+}
+
+/** Shows the cover until the player takes its place. */
+export function UntilPlaying({ children }: { children: ReactNode }) {
+  return usePlayback().video ? null : children;
+}
+
+export function PlayButton({ className }: { className: string }) {
+  const { video, pending, play, close } = usePlayback();
+  return (
+    <button
+      disabled={pending}
+      className={`${className} bg-on-cover text-cover disabled:opacity-60`}
+      onClick={video ? close : play}
+    >
+      {pending ? "Looking for the video" : video ? "Close video" : "Play"}
+    </button>
+  );
+}
+
+/** What the owner has to know or pick before a song plays. */
+export function PlaybackQuestion({ seconds }: { seconds: number | null }) {
+  const { choices, problem, pending, choose } = usePlayback();
+  if (problem) {
+    return (
+      <div className="mb-8">
+        <Problem>{problem}</Problem>
+      </div>
+    );
+  }
+  if (choices.length === 0) return null;
+  return (
+    <section role="status" className="mb-10">
+      <h2 className="font-ja text-2xl leading-tight font-semibold wide:text-[1.6em]">
+        Which video is this song?
+      </h2>
+      <p className="mt-1 text-ink-soft">
+        {seconds
+          ? `None is a sure match. The song is ${formatLength(seconds)} long. `
+          : "None is a sure match. "}
+        Utakan remembers your choice, and you can change it on the Edit page.
+      </p>
+      <VideoList
+        videos={choices}
+        action="Play"
+        disabled={pending}
+        onChoose={choose}
+      />
+    </section>
+  );
+}

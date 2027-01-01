@@ -7,10 +7,14 @@ import { coverStyle } from "@/lib/cover";
 import { requireOwner } from "@/server/account";
 import { findSong } from "@/server/songs";
 import { ChooseColor } from "./choose-color";
+import { ChooseVideo } from "./choose-video";
 import { RemoveSong } from "./remove-song";
 
 const heading =
   "mb-1 font-ja text-2xl leading-tight font-semibold wide:text-[1.6em]";
+
+const link =
+  "inline-flex min-h-11 items-center text-cover-text underline underline-offset-4";
 
 export default async function EditSongPage({
   params,
@@ -58,6 +62,33 @@ export default async function EditSongPage({
             />
           </section>
         )}
+        <section>
+          <h2 className={heading}>Video</h2>
+          {song.youtube_id ? (
+            <p className="mb-2">
+              <a
+                href={`https://www.youtube.com/watch?v=${song.youtube_id}`}
+                target="_blank"
+                className={link}
+              >
+                See the current video on YouTube
+              </a>
+            </p>
+          ) : (
+            <p className="mb-3 text-ink-soft">
+              Utakan looks for one the first time you play the song.
+            </p>
+          )}
+          <ChooseVideo id={song.id} />
+          <p className="mt-4 flex flex-wrap gap-x-5">
+            <a href="https://www.youtube.com/t/terms" className={link}>
+              YouTube’s terms
+            </a>
+            <a href="https://policies.google.com/privacy" className={link}>
+              Google’s privacy policy
+            </a>
+          </p>
+        </section>
         <section>
           <h2 className={heading}>Remove</h2>
           <p className="mb-3 text-ink-soft">

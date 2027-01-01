@@ -40,7 +40,7 @@ const shortest = 60;
 const mostVersions = 3;
 const kana = /[\u3041-\u3096\u30a1-\u30fa]/;
 const japanese = /[\u3041-\u3096\u30a1-\u30fa\u3005\u3400-\u9fff]/;
-const copies =
+export const copies =
   /karaoke|カラオケ|オルゴール|music box|instrumental|インスト|off ?vocal|オフボーカル|tribute|made famous|originally performed|in the style of|歌っちゃ王|原曲歌手|ガイドメロディ|lullaby|8[- ]?bit/i;
 
 /** False for lyrics that are only written in romaji or in another language. */
@@ -52,14 +52,14 @@ export function isJapanese(lines: string[]) {
   );
 }
 
-const letters = (text: string) =>
+export const letters = (text: string) =>
   text
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
 
 /** The bare title, without a track number, a guest or a note such as "(Remastered)". */
-function bareTitle(title: string) {
+export function bareTitle(title: string) {
   const plain = title.normalize("NFKC");
   const bare = plain
     .replace(/^\d{1,2}\s*[-.]\s+/, "")
