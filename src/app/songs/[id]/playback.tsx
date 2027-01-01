@@ -197,12 +197,27 @@ export function UntilPlaying({ children }: { children: ReactNode }) {
   return usePlayback().video ? null : children;
 }
 
+/** For the cover in the header, which the player replaces only on a phone. */
+export function HiddenWhilePlayingOnPhone({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`wide:shrink-0 ${usePlayback().video ? "max-wide:hidden" : ""}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function PlayButton({ className }: { className: string }) {
   const { video, pending, play, close } = usePlayback();
   return (
     <button
       disabled={pending}
-      className={`${className} bg-on-cover text-cover disabled:opacity-60`}
+      className={`${className} disabled:opacity-60`}
       onClick={video ? close : play}
     >
       {pending ? "Looking for the video" : video ? "Close video" : "Play"}

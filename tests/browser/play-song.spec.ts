@@ -64,13 +64,15 @@ test("a sure match plays at once and is remembered", async ({ page }) => {
   });
   await showPlayer(page);
   await add(page, 1, 11);
+  // On a phone, the player takes the place of the cover above the title.
+  await page.setViewportSize({ width: 390, height: 844 });
   const cover = page.getByRole("banner").locator("img");
   await expect(cover).toBeVisible();
   expect(toYouTube).toEqual([]);
 
   await play(page);
   await expect(player(page, "toomawari01")).toBeVisible();
-  await expect(cover).toHaveCount(0);
+  await expect(cover).toBeHidden();
 
   await page.getByRole("button", { name: "Close video" }).click();
   await expect(player(page, "toomawari01")).toHaveCount(0);
@@ -120,6 +122,63 @@ test("the player stays at the top, large enough and uncovered", async ({
     );
     expect(wide, `${width}`).toBe(false);
   }
+});
+
+test("on a computer the header is on top, with the video left of the lyrics", async ({
+  page,
+}) => {
+  await showPlayer(page);
+  const boxes = async () => ({
+    header: (await page.getByRole("banner").boundingBox())!,
+    lyrics: (await page.getByRole("main").boundingBox())!,
+    play: (await page
+      .getByRole("button", { name: /^(Play|Close video)$/ })
+      .boundingBox())!,
+  });
+  const expectLayout = async () => {
+    for (const [width, height] of [
+      [900, 700],
+      [1280, 600],
+      [1280, 720],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const { header, lyrics, play } = await boxes();
+      const at = `${width} by ${height}`;
+      expect(header, at).toMatchObject({ x: 0, y: 0, width });
+      expect(header.height, at).toBeLessThanOrEqual(height / 4);
+      expect(lyrics.y, at).toBeCloseTo(header.height, 0);
+      expect(play.y, at).toBeGreaterThan(header.height);
+      expect(play.x + play.width, at).toBeLessThan(lyrics.x);
+    }
+  };
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await paste(page, "散歩の歌", "https://youtu.be/pasted56789");
+  await expectLayout();
+  await add(page, 1, 11);
+  const inHeader = page.getByRole("banner").locator("img");
+  const inColumn = page.locator("img:not(header img)");
+  await expect(inColumn).toBeVisible();
+  const waiting = (await inColumn.boundingBox())!;
+  expect(waiting.width).toBeCloseTo(waiting.height, 0);
+  await expectLayout();
+
+  await play(page);
+  const frame = player(page, "toomawari01");
+  await expect(frame).toBeVisible();
+  await expect(inColumn).toHaveCount(0);
+  await expect(inHeader).toBeVisible();
+  await expectLayout();
+  const video = (await frame.boundingBox())!;
+  const { header, lyrics } = await boxes();
+  expect(video.y).toBeCloseTo(header.height, 0);
+  expect(video.x + video.width).toBeLessThanOrEqual(lyrics.x);
+
+  await page
+    .getByRole("heading", { level: 1 })
+    .evaluate((title) => (title.textContent = "遠回りの帰り道".repeat(12)));
+  await expectLayout();
 });
 
 test("without a sure match, the owner picks one once", async ({ page }) => {
