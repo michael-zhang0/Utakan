@@ -38,7 +38,7 @@ test("the key is sent in a header, never in an address", async () => {
 
 test("without a key, nothing is sent anywhere", async () => {
   vi.stubEnv("YOUTUBE_API_KEY", " ");
-  expect(await findVideos(song, [])).toEqual({ problem: "no key" });
+  expect(await findVideos(song, [], "sure")).toEqual({ problem: "no key" });
   expect(await lookUpVideo("aaaaaaaaaaa")).toEqual({ problem: "no key" });
   expect(fetched).not.toHaveBeenCalled();
 });
@@ -83,10 +83,33 @@ test("a sure match takes one search, and a broken video is left out", async () =
       : answer({ items: [item()] })();
   });
 
-  expect((await findVideos(song, [])).data?.sure?.id).toBe("aaaaaaaaaaa");
+  expect((await findVideos(song, [], "sure")).data?.sure?.id).toBe(
+    "aaaaaaaaaaa",
+  );
   expect(searches()).toBe(1);
-  expect((await findVideos(song, ["aaaaaaaaaaa"])).data).toEqual({
+  expect((await findVideos(song, ["aaaaaaaaaaa"], "sure")).data).toEqual({
     sure: null,
     closest: [],
+    complete: true,
   });
+});
+
+test("keeps what the first search found if the second one is refused", async () => {
+  const near = item({
+    contentDetails: { duration: "PT4M", licensedContent: true },
+  });
+  let searches = 0;
+  fetched.mockImplementation((input) => {
+    const { hostname, pathname } = new URL(String(input));
+    if (hostname !== "youtube.googleapis.com") return answer({ data: [] })();
+    if (!pathname.endsWith("/search")) return answer({ items: [near] })();
+    searches += 1;
+    return searches === 1
+      ? answer({ items: [{ id: { videoId: "aaaaaaaaaaa" } }] })()
+      : answer({ error: { errors: [{ reason: "quotaExceeded" }] } }, 403)();
+  });
+
+  const { data } = await findVideos(song, [], "sure");
+  expect(data?.closest.map(({ id }) => id)).toEqual(["aaaaaaaaaaa"]);
+  expect(data?.complete).toBe(false);
 });

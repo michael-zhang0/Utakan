@@ -18,7 +18,6 @@ export type WantedSong = {
   seconds: number | null;
 };
 
-const mostOffered = 3;
 // YouTube puts the official audio of an artist on a channel with this ending.
 const topic = / - Topic$/;
 const versions =
@@ -51,7 +50,17 @@ function isArtistsChannel(channel: string, artists: string[]) {
   return rest !== whole && rest.replace(channelWords, "") === "";
 }
 
-/** Finds the video that surely has this recording, and the ones that come closest. */
+/** YouTube's own results for a song. Opening them uses none of the daily searches. */
+export const searchAddress = ({
+  title,
+  artist,
+}: {
+  title: string;
+  artist: string;
+}) =>
+  `https://www.youtube.com/results?${new URLSearchParams({ search_query: `${title} ${artist}` })}`;
+
+/** Finds the video that surely has this recording, and the ones that come closest, best first. */
 export function rankVideos(
   { titles, artists, seconds }: WantedSong,
   videos: Video[],
@@ -97,9 +106,6 @@ export function rankVideos(
 
   return {
     sure: judged.find(({ sure }) => sure)?.video ?? null,
-    closest: judged
-      .filter(({ offered }) => offered)
-      .slice(0, mostOffered)
-      .map(({ video }) => video),
+    closest: judged.filter(({ offered }) => offered).map(({ video }) => video),
   };
 }

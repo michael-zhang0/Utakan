@@ -135,6 +135,7 @@ test("only the owner can change a song's video, and only to a video", async () =
   expect((await video(owner, { youtube_id: "not a video" })).error?.code).toBe(
     "23514",
   );
+  expect((await video(owner, { found_videos: {} })).error?.code).toBe("23514");
   expect((await video(stranger, right)).error?.code).toBe("42501");
   const other = await signedIn("other@example.com");
   expect((await video(other, right)).data).toEqual([]);
