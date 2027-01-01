@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { Song } from "@/lib/pasted-song";
+import type { Video } from "@/lib/video-search";
 import { sessionFromCookies } from "./account";
 import type { FoundSong } from "./music";
 
@@ -23,6 +24,8 @@ export type SavedSong = SongCard & {
   colors: string[];
   youtube_id: string | null;
   youtube_checked_at: string | null;
+  found_videos: Video[];
+  videos_searched_at: string | null;
   lines: { id: string; text: string; new_verse: boolean }[];
 };
 
@@ -75,7 +78,7 @@ export async function findSong(id: string): Promise<Answer<SavedSong | null>> {
     await supabase
       .from("songs")
       .select(
-        `${cardColumns}, colors, youtube_id, youtube_checked_at, lines(id, text, new_verse)`,
+        `${cardColumns}, colors, youtube_id, youtube_checked_at, found_videos, videos_searched_at, lines(id, text, new_verse)`,
       )
       .eq("id", id)
       .order("position", { referencedTable: "lines" })
@@ -171,12 +174,39 @@ export async function changeVideo(
   );
 }
 
-const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+const mostFound = 10;
+
+/** Remembers what a search found, so that it is not repeated. */
+export async function rememberVideos(
+  id: string,
+  videos: Video[],
+): Promise<Answer<null>> {
+  const supabase = await sessionFromCookies();
+  return read(
+    await supabase
+      .from("songs")
+      .update({
+        found_videos: videos.slice(0, mostFound),
+        videos_searched_at: new Date().toISOString(),
+      })
+      .eq("id", id),
+  );
+}
+
+const day = 24 * 60 * 60 * 1000;
+const isNewer = (time: string | null, days: number) =>
+  time !== null && Date.now() - Date.parse(time) < days * day;
 
 /** YouTube's data may be kept for 30 days. After that, the video is looked up again. */
 export const isVideoFresh = (song: SavedSong) =>
-  song.youtube_checked_at !== null &&
-  Date.now() - Date.parse(song.youtube_checked_at) < thirtyDays;
+  isNewer(song.youtube_checked_at, 30);
+
+/** What the last search found, or null if it is time for a new one. */
+export const rememberedVideos = (song: SavedSong) =>
+  // A song without any video may get one soon.
+  isNewer(song.videos_searched_at, song.found_videos.length > 0 ? 30 : 1)
+    ? song.found_videos
+    : null;
 
 export async function deleteSong(id: string): Promise<Answer<null>> {
   if (!isId(id)) return { data: null };

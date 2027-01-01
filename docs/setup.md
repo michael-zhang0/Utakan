@@ -95,7 +95,8 @@ yourself.
    credentials**, then **API key**. Under **API restrictions**, allow only YouTube Data API
    v3, so that the key is of no use for anything else.
 
-YouTube allows 100 searches a day. A song takes one or two, once.
+YouTube allows 100 searches a day, and test versions share them with the live one. A song
+takes one or two, and Utakan remembers the answer for 30 days.
 
 Do not add `NEXT_PUBLIC_` to the names, because that would send the values to every
 visitor. Settings only reach versions built after you save them, so redeploy afterwards.

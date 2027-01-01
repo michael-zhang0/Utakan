@@ -119,11 +119,22 @@ async function answered<T>(
 export const lookUpVideo = (id: string) =>
   answered(readVideos([id]).then(([video]) => video ?? null));
 
-/** Looks for a song's video, without the ones that turned out not to play. */
+/**
+ * Looks for a song's video, without the ones that turned out not to play. Takes one
+ * search if the first one is enough, and otherwise two.
+ */
 export function findVideos(
   song: { title: string; artist: string; seconds: number | null },
   not: string[],
-) {
+  /** `sure` stops at a sure match, `any` at the first ones that come close. */
+  enough: "sure" | "any",
+): Promise<
+  | {
+      data: { sure: Video | null; closest: Video[]; complete: boolean };
+      problem?: never;
+    }
+  | { data?: never; problem: YouTubeProblem }
+> {
   return answered(
     (async () => {
       if (!process.env.YOUTUBE_API_KEY?.trim()) throw new Refused("no key");
@@ -137,15 +148,24 @@ export function findVideos(
 
       // YouTube writes these words below all official audio, often next to a romaji name.
       const romaji = names.artists.find((name) => /^[\x20-\x7e]+$/.test(name));
-      const audio = await search(
-        `${song.title} ${romaji ?? song.artist} "Provided to YouTube by"`,
-      );
-      const first = rank(audio);
-      if (first.sure) return first;
-      return rank([
-        ...audio,
-        ...(await search(`${song.artist} ${song.title}`)),
-      ]);
+      const audio = `${song.title} ${romaji ?? song.artist} "Provided to YouTube by"`;
+      const plain = `${song.artist} ${song.title}`;
+      const [one, two] = enough === "sure" ? [audio, plain] : [plain, audio];
+
+      const videos = await search(one);
+      const first = rank(videos);
+      if (first.sure || (enough === "any" && first.closest.length > 0)) {
+        return { ...first, complete: true };
+      }
+      try {
+        return { ...rank([...videos, ...(await search(two))]), complete: true };
+      } catch (error) {
+        // What the first search found is still of use, for example at the daily limit.
+        if (!(error instanceof Refused) || first.closest.length === 0) {
+          throw error;
+        }
+        return { ...first, complete: false };
+      }
     })(),
   );
 }

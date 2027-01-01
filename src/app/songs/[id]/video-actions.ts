@@ -5,7 +5,14 @@ import { youtubeId } from "@/lib/pasted-song";
 import type { Video } from "@/lib/video-search";
 import { requireOwner } from "@/server/account";
 import { outdated, unreachable } from "@/server/messages";
-import { changeVideo, findSong, isVideoFresh } from "@/server/songs";
+import {
+  changeVideo,
+  findSong,
+  isVideoFresh,
+  rememberedVideos,
+  rememberVideos,
+  type SavedSong,
+} from "@/server/songs";
 import { findVideos, lookUpVideo, type YouTubeProblem } from "@/server/youtube";
 
 /** A video to play, some to pick from, or what went wrong. */
@@ -18,7 +25,7 @@ const orPaste = "You can also paste a link on the Edit page.";
 const problems: Record<YouTubeProblem, string> = {
   "no key": `Finding videos needs a YouTube key, see docs/setup.md. ${orPaste}`,
   "bad key": `YouTube refused this copy’s key, see docs/setup.md. ${orPaste}`,
-  limit: `YouTube’s daily limit for searches is used up. Try again tomorrow. ${orPaste}`,
+  limit: `YouTube’s limit of 100 searches a day is used up. It starts again at midnight in California. ${orPaste}`,
   unreachable: `YouTube did not answer. Try again in a minute. ${orPaste}`,
 };
 const isVideoId = (id: unknown): id is string =>
@@ -40,6 +47,35 @@ async function ownSong(id: string) {
     return { problem: problem === "unreachable" ? unreachable : outdated };
   }
   return song ? { song } : { problem: "This song is not in Utakan any more." };
+}
+
+const mostOffered = 3;
+
+/** Asks YouTube only if the song has no recent answer. */
+async function search(
+  song: SavedSong,
+  not: string[],
+  enough: "sure" | "any",
+): Promise<
+  | { sure: Video | null; closest: Video[]; problem?: never }
+  | { sure?: never; closest?: never; problem: string }
+> {
+  const pick = (videos: Video[]) =>
+    videos.filter(({ id }) => !not.includes(id)).slice(0, mostOffered);
+
+  const remembered = rememberedVideos(song);
+  if (remembered) return { sure: null, closest: pick(remembered) };
+
+  const { title, artist, length_seconds: seconds } = song;
+  const found = await findVideos({ title, artist, seconds }, not, enough);
+  if (found.problem) return { problem: problems[found.problem] };
+  const { sure, closest, complete } = found.data;
+  // After a sure match the search was cut short, so there may be more to find.
+  if (complete && !(sure && enough === "sure")) {
+    // Without this, the song only costs another search next time.
+    await rememberVideos(song.id, closest);
+  }
+  return { sure, closest: pick(closest) };
 }
 
 /** Finds what to play, without the videos that this browser could not play. */
@@ -64,12 +100,9 @@ export async function findVideoToPlay(
     not.push(saved);
   }
 
-  const found = await findVideos(
-    { title: song.title, artist: song.artist, seconds: song.length_seconds },
-    not,
-  );
-  if (found.problem) return { problem: problems[found.problem] };
-  const { sure, closest } = found.data;
+  const found = await search(song, not, "sure");
+  if (found.problem !== undefined) return { problem: found.problem };
+  const { sure, closest } = found;
   if (sure || saved) {
     const problem = await save(song.id, sure);
     if (problem) return { problem };
@@ -84,13 +117,11 @@ export async function findVideoToPlay(
 export async function findOtherVideos(id: string): Promise<VideoAnswer> {
   const { song, problem } = await ownSong(id);
   if (!song) return { problem };
-  const found = await findVideos(
-    { title: song.title, artist: song.artist, seconds: song.length_seconds },
-    song.youtube_id ? [song.youtube_id] : [],
-  );
-  if (found.problem) return { problem: problems[found.problem] };
-  return found.data.closest.length > 0
-    ? { choices: found.data.closest }
+  const not = song.youtube_id ? [song.youtube_id] : [];
+  const found = await search(song, not, "any");
+  if (found.problem !== undefined) return { problem: found.problem };
+  return found.closest.length > 0
+    ? { choices: found.closest }
     : { problem: "No other video by this artist was found." };
 }
 

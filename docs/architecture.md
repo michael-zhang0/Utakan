@@ -87,6 +87,8 @@ ever reaches the page's scripts.
 - **A match is only sure if the artist, the title and the length fit.** In a test with 30
   songs, 20 had such a video. For the others the page offers up to three and asks once,
   because a wrong version would put the lyrics out of step.
+- **What a search found is saved with the song for 30 days,** or for a day if it found
+  nothing. Otherwise every tap on Play would search again until a video is picked.
 - **"Artist - Topic" channels hold the official audio,** and YouTube writes "Provided to
   YouTube by" below it. Searching for those words finds it far more often than the names
   alone. Other artists' covers have such channels too, so the artist must fit.
