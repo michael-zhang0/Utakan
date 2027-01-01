@@ -98,7 +98,7 @@ ever reaches the page's scripts.
   their times belong to the recording. For any other video the owner taps once when the
   first line is sung, and every time moves by the same amount. That cannot fix an extra
   scene in the middle. A tap lands about a quarter of a second after the sound, which is
-  taken off. Earlier and Later move the same saved start, because people and headphones
+  taken off. The buttons for 0.2 seconds more or less move the same saved start, because people and headphones
   differ.
 - **A saved video is looked up again after 30 days,** because YouTube does not allow keeping
   its data for longer without checking it.
