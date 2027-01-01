@@ -9,10 +9,12 @@ import { coverStyle } from "@/lib/cover";
 import { lyricsOffset } from "@/lib/follow";
 import { requireOwner } from "@/server/account";
 import { readKaraoke } from "@/server/karaoke";
+import { findKnownWords } from "@/server/known-words";
 import { findWords, readReadings } from "@/server/readings";
 import { findSong, isVideoFresh } from "@/server/songs";
 import { ColorButton } from "./color-button";
 import { Lyrics } from "./lyrics";
+import { WordPanelPlace } from "./word-panel";
 import {
   HiddenWhilePlayingOnPhone,
   Playback,
@@ -39,6 +41,8 @@ export default async function SongPage({
   if (problem) return <DatabaseProblem problem={problem} />;
   if (!song) notFound();
   const words = await findWords(song);
+  const known = await findKnownWords(song.id);
+  if (known.problem) return <DatabaseProblem problem={known.problem} />;
 
   return (
     <Playback
@@ -68,6 +72,7 @@ export default async function SongPage({
               <div className="px-6 py-4">
                 <PlayButton className={`${filledButton} w-full text-lg`} />
               </div>
+              <WordPanelPlace />
             </div>
           </>
         }
@@ -120,6 +125,8 @@ export default async function SongPage({
         <Lyrics
           song={song.id}
           lines={song.lines.map((line, i) => ({ ...line, words: words[i]! }))}
+          known={known.data}
+          fixes={song.reading_fixes}
           readings={await readReadings()}
           video={song.youtube_id}
           offset={lyricsOffset(song)}

@@ -348,7 +348,7 @@ test("readings fit above the line that grows in karaoke mode", async ({
   await moveTo(page, 10);
   await firstLine(page).click();
   await karaoke(page).click();
-  for (const mode of ["All", "Romaji"]) {
+  for (const mode of ["All", "Smart", "Romaji"]) {
     await page.getByRole("button", { name: /^Readings/ }).click();
     await expect(
       page.getByRole("button", { name: `Readings ${mode}` }),
@@ -361,4 +361,17 @@ test("readings fit above the line that grows in karaoke mode", async ({
       );
     expect(right, mode).toBeLessThanOrEqual(320);
   }
+});
+
+test("a word's line can be played from its panel", async ({ page }) => {
+  await add(page, 1, 11);
+  // Finds the video.
+  await play(page);
+  await page.getByRole("button", { name: "空", exact: true }).click();
+  await page.getByRole("button", { name: "Play this line" }).click();
+  await expect(current(page)).toHaveText(/空が青い/);
+  expect(await time(page)).toBe(12.5);
+  await moveTo(page, 20);
+  await page.getByRole("button", { name: "Play this line" }).click();
+  expect(await time(page)).toBe(12.5);
 });

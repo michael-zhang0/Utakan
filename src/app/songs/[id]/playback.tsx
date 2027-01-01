@@ -37,6 +37,9 @@ type Playback = {
   player: RefObject<YouTubePlayer | null>;
   /** The area that the player takes up. */
   screen: RefObject<HTMLDivElement | null>;
+  /** Below the player on a computer, for what belongs to the lyrics. */
+  place: HTMLElement | null;
+  setPlace: (place: HTMLElement | null) => void;
   takeStart: (video: string) => number | null;
   close: () => void;
   choose: (id: string) => void;
@@ -67,6 +70,7 @@ export function Playback({
   const [choices, setChoices] = useState<Video[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [broken, setBroken] = useState<string[]>([]);
+  const [place, setPlace] = useState<HTMLElement | null>(null);
   const [pending, startTransition] = useTransition();
   const player = useRef<YouTubePlayer>(null);
   const screen = useRef<HTMLDivElement>(null);
@@ -100,6 +104,8 @@ export function Playback({
     pending,
     player,
     screen,
+    place,
+    setPlace,
     play() {
       start.current = null;
       play();

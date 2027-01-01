@@ -7,7 +7,12 @@ export type Word = {
   base: string;
 };
 
-export const readingsModes = ["none", "all", "romaji"] as const;
+/** A word that the owner knows, by its dictionary form and `kanjiReading`. */
+export type KnownWord = { word: string; reading: string };
+/** A reading that the owner corrected, for every place in a song that has this text. */
+export type ReadingFix = { text: string; reading: string };
+
+export const readingsModes = ["none", "all", "smart", "romaji"] as const;
 /** What a song's page shows above the words. */
 export type ReadingsMode = (typeof readingsModes)[number];
 
@@ -32,6 +37,28 @@ export function furigana({
   return parts.map((part, i) =>
     isKana(part) ? { text: part } : { text: part, above: fits[i + 1]! },
   );
+}
+
+/** Whether someone can look at this word, as opposed to English, digits and signs. */
+export const isJapanese = ({ text, reading }: Word) =>
+  reading !== null || /\p{Script=Han}/u.test(text);
+
+/**
+ * How the kanji of a word are read. With the word's dictionary form it tells which word
+ * someone knows: 歩いた and 歩く share ある, but 開く can be あ or ひら.
+ */
+export function kanjiReading(word: Word) {
+  // The only verb whose kanji changes its reading.
+  if (word.base === "来る" && /^[くきこ]/.test(word.reading ?? "")) return "く";
+  return furigana(word)
+    .map(({ above }) => above ?? "")
+    .join("");
+}
+
+/** What someone typed as a reading, in hiragana, or null if it is not one. */
+export function toReading(typed: string) {
+  const kana = toHiragana(typed.normalize("NFKC").trim());
+  return /^[ぁ-ゖ][ぁ-ゖー]{0,49}$/.test(kana) ? kana : null;
 }
 
 const vowels = "aiueo";

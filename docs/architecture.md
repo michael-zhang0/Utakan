@@ -122,6 +122,15 @@ ever reaches the page's scripts.
   kana, so only romaji shows the difference.
 - **An inflected word is one word with its dictionary form.** That is what a learner knows,
   and romaji is easier to read as aruita than as arui ta.
+- **Smart hides a word by its dictionary form and how its kanji are read.** Knowing 歩く hides
+  歩いた too, but knowing 宇宙 as うちゅう does not hide a song's そら.
+- **A corrected reading counts in one song only,** for every place with the same text, because
+  songs use readings that would be wrong elsewhere. Corrections are kept apart from
+  `lines.words`, so working those out again does not lose them.
+- **Other readings come from kuromoji's own dictionary,** sorted by its cost for each word,
+  which is lower for common ones. Names are left out.
+- **The word panel never covers the player.** On a phone it is a sheet that leaves room for the
+  player, on a computer it is below it.
 - **`src/server/words.ts` has a short list of fixes** for numbers that kuromoji reads one sign
   at a time, such as 二人.
 - **`outputFileTracingIncludes` in `next.config.ts` puts the dictionary online,** because the
