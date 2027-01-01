@@ -5,9 +5,12 @@ import { Cover } from "@/components/cover";
 import { DatabaseProblem } from "@/components/database-problem";
 import { MainPage } from "@/components/main-page";
 import { coverStyle } from "@/lib/cover";
+import { lyricsOffset } from "@/lib/follow";
 import { requireOwner } from "@/server/account";
+import { readKaraoke } from "@/server/karaoke";
 import { findSong, isVideoFresh } from "@/server/songs";
 import { ColorButton } from "./color-button";
+import { Lyrics } from "./lyrics";
 import {
   Playback,
   PlaybackQuestion,
@@ -83,27 +86,14 @@ export default async function SongPage({
         }
       >
         <PlaybackQuestion seconds={song.length_seconds} />
-        <ol className="space-y-3.5 wide:space-y-0">
-          {song.lines.map(({ id, text, new_verse }, index) => (
-            <li
-              key={id}
-              className={`grid grid-cols-[32px_minmax(0,1fr)] items-baseline wide:grid-cols-[64px_minmax(0,1fr)] wide:border-b wide:border-line wide:py-4 ${new_verse ? "mt-11" : ""}`}
-            >
-              <span
-                aria-hidden
-                className="font-ja text-sm font-semibold text-ink-soft select-none wide:text-xl"
-              >
-                {index + 1}
-              </span>
-              <span
-                lang="ja"
-                className="font-ja text-[23px] leading-normal font-semibold wrap-anywhere wide:text-[clamp(24px,2.2vw,44px)]"
-              >
-                {text}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <Lyrics
+          song={song.id}
+          lines={song.lines}
+          video={song.youtube_id}
+          offset={lyricsOffset(song)}
+          startWasSet={song.first_line_ms !== null}
+          karaoke={await readKaraoke()}
+        />
       </MainPage>
     </Playback>
   );

@@ -8,11 +8,16 @@ import {
   useState,
   useTransition,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Problem } from "@/components/form";
 import { formatLength } from "@/lib/song-search";
 import type { Video } from "@/lib/video-search";
-import { cannotPlayHere, loadYouTube } from "@/lib/youtube-player";
+import {
+  cannotPlayHere,
+  loadYouTube,
+  type YouTubePlayer,
+} from "@/lib/youtube-player";
 import {
   chooseVideo,
   findVideoToPlay,
@@ -26,13 +31,20 @@ type Playback = {
   problem: string | null;
   pending: boolean;
   play: () => void;
+  /** Goes to a time in this video, and opens it first if needed. */
+  playFrom: (video: string, ms: number) => void;
+  /** Null until the player takes commands. */
+  player: RefObject<YouTubePlayer | null>;
+  /** The area that the player takes up. */
+  screen: RefObject<HTMLDivElement | null>;
+  takeStart: (video: string) => number | null;
   close: () => void;
   choose: (id: string) => void;
   onError: (code: number) => void;
 };
 
 const Context = createContext<Playback | null>(null);
-function usePlayback() {
+export function usePlayback() {
   const playback = useContext(Context);
   if (!playback) throw new Error("Only for pages inside Playback");
   return playback;
@@ -56,6 +68,9 @@ export function Playback({
   const [problem, setProblem] = useState<string | null>(null);
   const [broken, setBroken] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
+  const player = useRef<YouTubePlayer>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const start = useRef<{ video: string; ms: number }>(null);
 
   function show(answer: VideoAnswer) {
     setVideo(answer.video ?? null);
@@ -73,14 +88,35 @@ export function Playback({
       startTransition(() => show(answer));
     });
 
+  function play() {
+    if (ready && !broken.includes(ready)) show({ video: ready });
+    else ask(() => findVideoToPlay(song, broken));
+  }
+
   const playback: Playback = {
     video,
     choices,
     problem,
     pending,
+    player,
+    screen,
     play() {
-      if (ready && !broken.includes(ready)) show({ video: ready });
-      else ask(() => findVideoToPlay(song, broken));
+      start.current = null;
+      play();
+    },
+    playFrom(from, ms) {
+      if (player.current && video === from) {
+        player.current.seekTo(ms / 1000, true);
+        player.current.playVideo();
+        return;
+      }
+      start.current = { video: from, ms };
+      if (!video) play();
+    },
+    takeStart(opened) {
+      const from = start.current;
+      start.current = null;
+      return from?.video === opened ? from.ms : null;
     },
     close: () => setVideo(null),
     choose: (id) => ask(() => chooseVideo(song, id)),
@@ -101,20 +137,19 @@ export function Playback({
 
 /** YouTube's own player. Its rules say that nothing may cover it or make it smaller. */
 export function Player() {
-  const { video, onError } = usePlayback();
-  const place = useRef<HTMLDivElement>(null);
-  const report = useRef(onError);
+  const { video, onError, takeStart, player: ready, screen } = usePlayback();
+  const latest = useRef({ onError, takeStart });
   useEffect(() => {
-    report.current = onError;
+    latest.current = { onError, takeStart };
   });
 
   useEffect(() => {
     if (!video) return;
     let closed = false;
-    let player: { destroy: () => void } | undefined;
+    let player: YouTubePlayer | undefined;
     // YouTube replaces this element, so React must not know it.
     const frame = document.createElement("div");
-    place.current!.replaceChildren(frame);
+    screen.current!.replaceChildren(frame);
     loadYouTube().then(
       (youtube) => {
         if (closed) return;
@@ -125,26 +160,33 @@ export function Player() {
           // Without `playsinline`, iPhones play every video in full screen.
           playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
           events: {
+            onReady() {
+              if (closed || !player) return;
+              ready.current = player;
+              const from = latest.current.takeStart(video);
+              if (from !== null) player.seekTo(from / 1000, true);
+            },
             onError: ({ data }) => {
-              if (!closed) report.current(data);
+              if (!closed) latest.current.onError(data);
             },
           },
         });
       },
       () => {
-        if (!closed) report.current(0);
+        if (!closed) latest.current.onError(0);
       },
     );
     return () => {
       closed = true;
+      ready.current = null;
       player?.destroy();
     };
-  }, [video]);
+  }, [video, ready, screen]);
 
   if (!video) return null;
   return (
     <div
-      ref={place}
+      ref={screen}
       className="sticky top-0 z-10 aspect-video max-h-[50dvh] min-h-[200px] w-full bg-bar wide:static"
     />
   );

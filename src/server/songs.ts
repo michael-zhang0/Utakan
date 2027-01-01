@@ -23,10 +23,18 @@ export type SongCard = {
 export type SavedSong = SongCard & {
   colors: string[];
   youtube_id: string | null;
+  youtube_seconds: number | null;
   youtube_checked_at: string | null;
+  /** When the first line is sung, if the owner set it for this video. */
+  first_line_ms: number | null;
   found_videos: Video[];
   videos_searched_at: string | null;
-  lines: { id: string; text: string; new_verse: boolean }[];
+  lines: {
+    id: string;
+    text: string;
+    start_ms: number | null;
+    new_verse: boolean;
+  }[];
 };
 
 /** A cover, and the colors found in it. */
@@ -78,7 +86,7 @@ export async function findSong(id: string): Promise<Answer<SavedSong | null>> {
     await supabase
       .from("songs")
       .select(
-        `${cardColumns}, colors, youtube_id, youtube_checked_at, found_videos, videos_searched_at, lines(id, text, new_verse)`,
+        `${cardColumns}, colors, youtube_id, youtube_seconds, youtube_checked_at, first_line_ms, found_videos, videos_searched_at, lines(id, text, start_ms, new_verse)`,
       )
       .eq("id", id)
       .order("position", { referencedTable: "lines" })
@@ -171,6 +179,23 @@ export async function changeVideo(
         first_line_ms: null,
       })
       .eq("id", id),
+  );
+}
+
+/** Saves when a video gets to the first line, unless the song has another video by now. */
+export async function changeFirstLine(
+  id: string,
+  video: string,
+  ms: number,
+): Promise<Answer<null>> {
+  if (!isId(id)) return { data: null };
+  const supabase = await sessionFromCookies();
+  return read(
+    await supabase
+      .from("songs")
+      .update({ first_line_ms: ms })
+      .eq("id", id)
+      .eq("youtube_id", video),
   );
 }
 
