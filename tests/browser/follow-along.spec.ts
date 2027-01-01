@@ -121,8 +121,13 @@ test("one tap sets the start of a video with another length", async ({
   await expect(firstLine(page)).toBeVisible();
   await expect(current(page)).toHaveCount(0);
 
+  // A tap lands a little after the line has started.
   await firstLine(page).click();
   await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+  await moveTo(page, 29.8);
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+  await moveTo(page, 29.7);
+  await expect(current(page)).toHaveCount(0);
   await moveTo(page, 32.1);
   await expect(current(page)).toHaveText(/空が青い/);
 
@@ -145,6 +150,32 @@ test("one tap sets the start of a video with another length", async ({
   await page.getByRole("link", { name: "帰り道" }).click();
   await play(page);
   await expect(firstLine(page)).toBeVisible();
+});
+
+test("lines that are early or late can be shifted", async ({ page }) => {
+  await add(page, 1, 11);
+  const earlier = page.getByRole("button", { name: "Show lines earlier" });
+  const later = page.getByRole("button", { name: "Show lines later" });
+  await expect(earlier).toHaveCount(0);
+  await play(page);
+  // The first line is at 0:10.5.
+  await moveTo(page, 10.2);
+  await expect(current(page)).toHaveCount(0);
+  await earlier.click();
+  await earlier.click();
+  await expect(page.getByText("0.4 seconds earlier")).toBeVisible();
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+  await later.click();
+  await expect(page.getByText("0.2 seconds earlier")).toBeVisible();
+  await expect(current(page)).toHaveCount(0);
+
+  await page.reload();
+  await play(page);
+  await moveTo(page, 10.25);
+  await expect(earlier).toBeVisible();
+  await expect(current(page)).toHaveCount(0);
+  await moveTo(page, 10.35);
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
 });
 
 test("karaoke keeps the line in view until the page is scrolled by hand", async ({

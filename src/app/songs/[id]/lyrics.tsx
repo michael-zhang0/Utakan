@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { outlinedButton } from "@/components/button";
 import { Problem } from "@/components/form";
 import { currentLine, isTimed } from "@/lib/follow";
@@ -16,6 +22,7 @@ type Line = {
 
 const pill =
   "pointer-events-auto min-h-12 rounded-full border-[1.5px] border-paper px-5 wide:min-h-14 wide:px-7";
+const textButton = "min-h-11 min-w-11 underline underline-offset-4";
 const scrollKeys = [
   "ArrowUp",
   "ArrowDown",
@@ -30,7 +37,7 @@ export function Lyrics({
   song,
   lines,
   video: saved,
-  offset,
+  offset: savedOffset,
   startWasSet,
   karaoke: karaokeBefore,
 }: {
@@ -48,6 +55,8 @@ export function Lyrics({
   const [karaoke, setKaraoke] = useState(karaokeBefore);
   const [scrolledAway, setScrolledAway] = useState(false);
   const [, startTransition] = useTransition();
+  // Lines move at once, before the server has saved it.
+  const [offset, setOffset] = useOptimistic(savedOffset);
   const currentItem = useRef<HTMLLIElement>(null);
   const bar = useRef<HTMLDivElement>(null);
 
@@ -65,7 +74,7 @@ export function Lyrics({
           ? null
           : currentLine(lines, Math.round(seconds * 1000) - offset),
       );
-    }, 100);
+    }, 50);
     return () => {
       clearInterval(timer);
       setSung(null);
@@ -124,13 +133,14 @@ export function Lyrics({
   return (
     <>
       {video !== null && video === saved && isTimed(lines) && (
-        <FirstLine
+        <Timing
           key={video}
           song={song}
           video={video}
-          text={lines[0]!.text}
-          isNeeded={offset === null}
-          wasSet={startWasSet}
+          firstLine={lines[0]!}
+          offset={offset}
+          setOffset={setOffset}
+          startWasSet={startWasSet}
         />
       )}
       <ol className="space-y-3.5 wide:space-y-0">
@@ -205,32 +215,39 @@ export function Lyrics({
   );
 }
 
-/** Asks when the first line is sung, for a video that may start unlike the recording. */
-function FirstLine({
+// How long after a sound people tap, roughly.
+const reactionMs = 250;
+const stepMs = 200;
+
+/**
+ * Asks when the first line is sung, for a video that may start unlike the recording. After
+ * that, and for videos that need no tap, it can show all lines a little earlier or later.
+ */
+function Timing({
   song,
   video,
-  text,
-  isNeeded,
-  wasSet,
+  firstLine,
+  offset,
+  setOffset,
+  startWasSet,
 }: {
   song: string;
   video: string;
-  text: string;
-  isNeeded: boolean;
-  wasSet: boolean;
+  firstLine: Line;
+  offset: number | null;
+  setOffset: (offset: number) => void;
+  startWasSet: boolean;
 }) {
   const { player } = usePlayback();
   const [again, setAgain] = useState(false);
+  const [shifted, setShifted] = useState(0);
   const [problem, setProblem] = useState<string>();
   const [pending, startTransition] = useTransition();
 
-  function set() {
-    const ms = Math.round((player.current?.getCurrentTime() ?? 0) * 1000);
-    if (ms === 0) {
-      setProblem("The video has not started yet.");
-      return;
-    }
+  function save(start: number, after: () => void) {
+    const ms = Math.max(0, Math.round(start));
     startTransition(async () => {
+      setOffset(ms - firstLine.start_ms!);
       let problem: string | undefined;
       try {
         ({ problem } = await setFirstLine(song, video, ms));
@@ -239,33 +256,71 @@ function FirstLine({
       }
       startTransition(() => {
         setProblem(problem);
-        if (!problem) setAgain(false);
+        if (!problem) after();
       });
     });
   }
-
-  if (!isNeeded && !again) {
-    return wasSet ? (
-      <button
-        onClick={() => setAgain(true)}
-        className="mb-4 min-h-11 text-left text-ink-soft underline underline-offset-4"
-      >
-        Set the first line again
-      </button>
-    ) : null;
+  function tap() {
+    const seconds = player.current?.getCurrentTime() ?? 0;
+    if (seconds === 0) {
+      setProblem("The video has not started yet.");
+      return;
+    }
+    save(seconds * 1000 - reactionMs, () => {
+      setAgain(false);
+      setShifted(0);
+    });
   }
+
+  if (offset === null || again) {
+    return (
+      <section className="mb-8 space-y-3">
+        <p>
+          This video may start differently from the recording. To let the lyrics
+          follow it, tap the button when you hear{" "}
+          <span lang="ja" className="font-ja font-semibold">
+            {firstLine.text}
+          </span>
+        </p>
+        <button disabled={pending} onClick={tap} className={outlinedButton}>
+          The first line is sung now
+        </button>
+        {problem && <Problem>{problem}</Problem>}
+      </section>
+    );
+  }
+  const shift = (by: number) =>
+    save(firstLine.start_ms! + offset + by, () =>
+      setShifted((before) => before + by),
+    );
   return (
-    <section className="mb-8 space-y-3">
-      <p>
-        This video may start differently from the recording. To let the lyrics
-        follow it, tap the button when you hear{" "}
-        <span lang="ja" className="font-ja font-semibold">
-          {text}
-        </span>
+    <section className="mb-5 space-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="text-ink-soft">Show lines</span>
+        <button
+          aria-label="Show lines earlier"
+          onClick={() => shift(-stepMs)}
+          className={textButton}
+        >
+          Earlier
+        </button>
+        <button
+          aria-label="Show lines later"
+          onClick={() => shift(stepMs)}
+          className={textButton}
+        >
+          Later
+        </button>
+        {startWasSet && (
+          <button onClick={() => setAgain(true)} className={textButton}>
+            Set the first line again
+          </button>
+        )}
+      </div>
+      <p role="status" className="text-ink-soft empty:hidden">
+        {shifted !== 0 &&
+          `${(Math.abs(shifted) / 1000).toFixed(1)} seconds ${shifted < 0 ? "earlier" : "later"}`}
       </p>
-      <button disabled={pending} onClick={set} className={outlinedButton}>
-        The first line is sung now
-      </button>
       {problem && <Problem>{problem}</Problem>}
     </section>
   );
