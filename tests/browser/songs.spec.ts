@@ -60,10 +60,10 @@ test("timing codes are not shown, and the YouTube link is kept", async ({
     /空が青い$/,
   ]);
   await expect(page.getByText("00:")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "YouTube" })).toHaveAttribute(
-    "href",
-    "https://www.youtube.com/watch?v=abcdefghijk",
-  );
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(
+    page.getByRole("link", { name: /current video/ }),
+  ).toHaveAttribute("href", "https://www.youtube.com/watch?v=abcdefghijk");
 });
 
 test("pasting the same song again opens the one that is there", async ({

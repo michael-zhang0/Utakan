@@ -9,10 +9,19 @@ import {
   findOtherVideos,
   type VideoAnswer,
 } from "../video-actions";
+import { SearchYouTube } from "../search-link";
 import { VideoList } from "../video-list";
 
 /** Finds other videos for a song, or takes a link to one. */
-export function ChooseVideo({ id }: { id: string }) {
+export function ChooseVideo({
+  id,
+  title,
+  artist,
+}: {
+  id: string;
+  title: string;
+  artist: string;
+}) {
   const [answer, setAnswer] = useState<VideoAnswer | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -52,9 +61,16 @@ export function ChooseVideo({ id }: { id: string }) {
       )}
       <form onSubmit={useLink} className="space-y-3">
         <TextField label="Or paste a YouTube link" name="youtube" />
-        <button disabled={pending} className={outlinedButton}>
-          Use this link
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button disabled={pending} className={outlinedButton}>
+            Use this link
+          </button>
+          <SearchYouTube
+            title={title}
+            artist={artist}
+            className={outlinedButton}
+          />
+        </div>
       </form>
       {answer?.problem && <Problem>{answer.problem}</Problem>}
       {answer?.video && (

@@ -95,6 +95,10 @@ const videos = [
   clip("someoneelse", "帰り道", "別の人 - Topic", "PT5M"),
   clip("pasted56789", "散歩の歌", "駅前合唱団", "PT2M"),
 ];
+// Answers the searches for this song once, as if the daily limit was used up after that.
+const once = clip("onlyonce567", "一度だけ MV", "駅前合唱団", "PT3M");
+let searchesForOnce = 0;
+videos.push(once);
 const romaji = { 遠回り: "Toomawari", 帰り道: "Kaerimichi" };
 
 // Blue with some yellow, only greys, and red.
@@ -119,14 +123,16 @@ const has = (query, ...names) =>
 async function answer({ hostname, pathname, searchParams }, language) {
   const query = searchParams.get("q") ?? searchParams.get("track_name") ?? "";
   if (hostname === "youtube.googleapis.com") {
-    if (query.includes("used up")) {
+    const isOnce = query.includes("一度だけ");
+    if (isOnce) searchesForOnce += 1;
+    if (query.includes("used up") || (isOnce && searchesForOnce > 2)) {
       return Response.json(
         { error: { errors: [{ reason: "quotaExceeded" }] } },
         { status: 403 },
       );
     }
     if (pathname.endsWith("/search")) {
-      const items = /遠回り|帰り道/.test(query) ? videos : [];
+      const items = isOnce ? [once] : /遠回り|帰り道/.test(query) ? videos : [];
       return Response.json({
         items: items.map(({ id }) => ({ id: { videoId: id } })),
       });

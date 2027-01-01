@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { rankVideos, type Video } from "./video-search";
+import { rankVideos, searchAddress, type Video } from "./video-search";
 
 const song = {
   titles: ["遠回り", "Toomawari"],
@@ -95,7 +95,7 @@ test("an upload with another spelling is offered if its length fits", () => {
   expect(closest({ ...spelled, seconds: 300 })).toEqual([]);
 });
 
-test("offers at most three, the likeliest first, each once", () => {
+test("offers the likeliest first, each once", () => {
   const ids = closest(
     video({ id: "live5678901", title: "Toomawari (Live)" }),
     musicVideo({ id: "long5678901", seconds: 260 }),
@@ -103,11 +103,26 @@ test("offers at most three, the likeliest first, each once", () => {
     musicVideo({ id: "near5678901", seconds: 230 }),
     musicVideo({ id: "far45678901", seconds: 400 }),
   );
-  expect(ids).toEqual(["near5678901", "long5678901", "far45678901"]);
+  expect(ids).toEqual([
+    "near5678901",
+    "long5678901",
+    "far45678901",
+    "live5678901",
+  ]);
 });
 
 test("pasted songs have no length, so only official audio is sure", () => {
   const pasted = { ...song, seconds: null };
   expect(rankVideos(pasted, [video({ seconds: 300 })]).sure).not.toBeNull();
   expect(rankVideos(pasted, [musicVideo()]).sure).toBeNull();
+});
+
+test("the address of YouTube's own search holds the title and the artist", () => {
+  const address = new URL(
+    searchAddress({ title: "A&B #1", artist: "夜道の会" }),
+  );
+  expect(address.origin + address.pathname).toBe(
+    "https://www.youtube.com/results",
+  );
+  expect(address.searchParams.get("search_query")).toBe("A&B #1 夜道の会");
 });

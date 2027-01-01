@@ -15,6 +15,7 @@ import {
   Player,
   UntilPlaying,
 } from "./playback";
+import { SearchYouTube } from "./search-link";
 
 const button =
   "inline-flex min-h-11 items-center rounded-full border-[1.5px] border-on-cover px-4 focus-visible:outline-on-cover wide:min-h-14 wide:px-6 wide:text-xl";
@@ -62,16 +63,11 @@ export default async function SongPage({
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <PlayButton className={button} />
-              {song.youtube_id && (
-                <a
-                  href={`https://www.youtube.com/watch?v=${song.youtube_id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={button}
-                >
-                  YouTube
-                </a>
-              )}
+              <SearchYouTube
+                title={song.title}
+                artist={song.artist}
+                className={button}
+              />
               <Link href={`/songs/${song.id}/edit`} className={button}>
                 Edit
               </Link>

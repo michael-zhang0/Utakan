@@ -71,10 +71,6 @@ test("a sure match plays at once and is remembered", async ({ page }) => {
   await play(page);
   await expect(player(page, "toomawari01")).toBeVisible();
   await expect(cover).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "YouTube" })).toHaveAttribute(
-    "href",
-    "https://www.youtube.com/watch?v=toomawari01",
-  );
 
   await page.getByRole("button", { name: "Close video" }).click();
   await expect(player(page, "toomawari01")).toHaveCount(0);
@@ -164,7 +160,7 @@ test("says what to do when no video can be found", async ({ page }) => {
 
   await paste(page, "used up");
   await play(page);
-  await expect(page.getByText(/daily limit/)).toBeVisible();
+  await expect(page.getByText(/100 searches a day/)).toBeVisible();
 
   // The link that came with a song still plays, and a removed one does not.
   await paste(page, "散歩の歌", "https://youtu.be/pasted56789");
@@ -173,6 +169,47 @@ test("says what to do when no video can be found", async ({ page }) => {
   await paste(page, "散歩の続き", "https://youtu.be/removed6789");
   await play(page);
   await expect(page.getByText(/No video by this artist/)).toBeVisible();
+});
+
+test("a search is not repeated", async ({ page }) => {
+  // The stand-in refuses every search for this song after the first two.
+  await showPlayer(page);
+  await paste(page, "一度だけ");
+  const offer = page.getByRole("button", { name: /^(Play|Use) 一度だけ MV/ });
+  await play(page);
+  await expect(offer).toBeVisible();
+  await page.reload();
+  await play(page);
+  await expect(offer).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Find other videos" }).click();
+  await expect(offer).toBeVisible();
+});
+
+test("after the daily limit, YouTube's own search and a link still work", async ({
+  page,
+}) => {
+  await showPlayer(page);
+  await paste(page, "used up");
+  await play(page);
+  await expect(page.getByText(/100 searches a day/)).toBeVisible();
+  const search = page.getByRole("link", { name: "Search YouTube" });
+  const address =
+    "https://www.youtube.com/results?search_query=used+up+%E9%A7%85%E5%89%8D%E5%90%88%E5%94%B1%E5%9B%A3";
+  await expect(search).toHaveAttribute("href", address);
+
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByLabel("Or paste a YouTube link")).toBeVisible();
+  await expect(search).toHaveAttribute("href", address);
+  await page
+    .getByLabel("Or paste a YouTube link")
+    .fill("https://youtu.be/pasted56789");
+  await page.getByRole("button", { name: "Use this link" }).click();
+  await expect(page.getByText(/^Saved/)).toBeVisible();
+  await page.getByRole("link", { name: "used up" }).click();
+  await play(page);
+  await expect(player(page, "pasted56789")).toBeVisible();
 });
 
 test("the video can be changed on the Edit page", async ({ page }) => {

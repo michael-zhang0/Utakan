@@ -79,7 +79,7 @@ export default async function EditSongPage({
               Utakan looks for one the first time you play the song.
             </p>
           )}
-          <ChooseVideo id={song.id} />
+          <ChooseVideo id={song.id} title={song.title} artist={song.artist} />
           <p className="mt-4 flex flex-wrap gap-x-5">
             <a href="https://www.youtube.com/t/terms" className={link}>
               YouTube’s terms
