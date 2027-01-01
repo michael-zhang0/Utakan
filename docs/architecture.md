@@ -66,6 +66,8 @@ ever reaches the page's scripts.
 - **Deezer gives titles and covers, LRCLIB gives lyrics.** Neither needs a key. In a test
   with 20 songs, Deezer was better with romaji and LRCLIB with Japanese, so
   `src/server/music.ts` asks both, and then asks each for what only the other one found.
+- **Typing starts a search after half a second without a new letter.** One search asks the
+  two services several times, so one for every letter would soon be refused.
 - **Lyrics are joined to a recording only if the lengths differ by 2 seconds or less.** A
   live version has other timing, so its lines would light up at the wrong moment.
 - **Saving fetches the song again** instead of trusting what the page sends.
