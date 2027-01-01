@@ -22,6 +22,7 @@ export type SongCard = {
 export type SavedSong = SongCard & {
   colors: string[];
   youtube_id: string | null;
+  youtube_checked_at: string | null;
   lines: { id: string; text: string; new_verse: boolean }[];
 };
 
@@ -73,7 +74,9 @@ export async function findSong(id: string): Promise<Answer<SavedSong | null>> {
   return read(
     await supabase
       .from("songs")
-      .select(`${cardColumns}, colors, youtube_id, lines(id, text, new_verse)`)
+      .select(
+        `${cardColumns}, colors, youtube_id, youtube_checked_at, lines(id, text, new_verse)`,
+      )
       .eq("id", id)
       .order("position", { referencedTable: "lines" })
       .maybeSingle(),
@@ -146,6 +149,34 @@ export async function changeColor(
   const supabase = await sessionFromCookies();
   return read(await supabase.from("songs").update(change).eq("id", id));
 }
+
+/** Saves which video a song plays, or with null that it has none. */
+export async function changeVideo(
+  id: string,
+  video: { id: string; seconds: number | null } | null,
+): Promise<Answer<null>> {
+  if (!isId(id)) return { data: null };
+  const supabase = await sessionFromCookies();
+  return read(
+    await supabase
+      .from("songs")
+      .update({
+        youtube_id: video?.id ?? null,
+        youtube_seconds: video?.seconds ?? null,
+        youtube_checked_at: video?.seconds ? new Date().toISOString() : null,
+        // It belonged to the video from before.
+        first_line_ms: null,
+      })
+      .eq("id", id),
+  );
+}
+
+const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+
+/** YouTube's data may be kept for 30 days. After that, the video is looked up again. */
+export const isVideoFresh = (song: SavedSong) =>
+  song.youtube_checked_at !== null &&
+  Date.now() - Date.parse(song.youtube_checked_at) < thirtyDays;
 
 export async function deleteSong(id: string): Promise<Answer<null>> {
   if (!isId(id)) return { data: null };

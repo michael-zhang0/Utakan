@@ -15,6 +15,7 @@ const settings = {
   SUPABASE_PUBLISHABLE_KEY: publishableKey,
   SUPABASE_SECRET_KEY: secretKey,
   OWNER_EMAIL: ownerEmail,
+  YOUTUBE_API_KEY: "made-up-key",
   NODE_OPTIONS: `--import ${pathToFileURL("tests/browser/music-stand-in.mjs")}`,
 };
 

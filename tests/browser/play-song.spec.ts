@@ -1,0 +1,214 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  createAccount,
+  expectSignedIn,
+  pasteSong,
+  showCovers,
+  signIn,
+  startFresh,
+} from "./helpers";
+
+// The app talks to music-stand-in.mjs instead of YouTube, and the page gets this player.
+// A video in `broken` cannot be played on other sites.
+const fakePlayer = (broken: string[]) => `
+  window.YT = { Player: class {
+    constructor(place, { videoId, events }) {
+      this.frame = document.createElement("iframe");
+      this.frame.title = "Video " + videoId;
+      this.frame.width = this.frame.height = "100%";
+      place.replaceWith(this.frame);
+      if (${JSON.stringify(broken)}.includes(videoId)) {
+        setTimeout(() => events.onError({ data: 150 }));
+      }
+    }
+    destroy() { this.frame.remove(); }
+  } };
+  window.onYouTubeIframeAPIReady();
+`;
+const showPlayer = (page: Page, broken: string[] = []) =>
+  page.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: fakePlayer(broken),
+    }),
+  );
+const player = (page: Page, video: string) =>
+  page.locator(`iframe[title="Video ${video}"]`);
+const play = (page: Page) =>
+  page.getByRole("button", { name: "Play", exact: true }).click();
+
+test.beforeEach(async ({ page }) => {
+  await startFresh();
+  await showCovers(page);
+  await createAccount();
+  await signIn(page);
+  await expectSignedIn(page);
+});
+
+async function add(page: Page, track: number, lyrics: number) {
+  await page.goto(`/songs/add/check?track=${track}&lyrics=${lyrics}`);
+  await page.getByRole("button", { name: "Add to my songs" }).click();
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+}
+async function paste(page: Page, title: string, youtube?: string) {
+  await page.goto("/songs/paste");
+  const song = { title, artist: "駅前合唱団", lyrics: "駅まで歩く" };
+  await pasteSong(page, { ...song, youtube });
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+}
+
+test("a sure match plays at once and is remembered", async ({ page }) => {
+  const toYouTube: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("youtube")) toYouTube.push(request.url());
+  });
+  await showPlayer(page);
+  await add(page, 1, 11);
+  const cover = page.getByRole("banner").locator("img");
+  await expect(cover).toBeVisible();
+  expect(toYouTube).toEqual([]);
+
+  await play(page);
+  await expect(player(page, "toomawari01")).toBeVisible();
+  await expect(cover).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "YouTube" })).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=toomawari01",
+  );
+
+  await page.getByRole("button", { name: "Close video" }).click();
+  await expect(player(page, "toomawari01")).toHaveCount(0);
+  await expect(cover).toBeVisible();
+  await page.reload();
+  await play(page);
+  await expect(player(page, "toomawari01")).toBeVisible();
+});
+
+test("the player stays at the top, large enough and uncovered", async ({
+  page,
+}) => {
+  await showPlayer(page);
+  await add(page, 1, 11);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    await play(page);
+    const frame = player(page, "toomawari01");
+    await expect(frame).toBeVisible();
+    await page.addStyleTag({ content: "main { min-height: 3000px }" });
+    await page.mouse.wheel(0, 900);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(500);
+
+    const box = (await frame.boundingBox())!;
+    expect(box.y, `${width}`).toBe(0);
+    expect(box.height, `${width}`).toBeGreaterThanOrEqual(200);
+    expect(box.width, `${width}`).toBeGreaterThanOrEqual(200);
+    const uncovered = await frame.evaluate((element) => {
+      const { left, top, right, bottom } = element.getBoundingClientRect();
+      return [
+        [left + 4, top + 4],
+        [right - 4, bottom - 4],
+        [(left + right) / 2, (top + bottom) / 2],
+      ].every(([x, y]) => document.elementFromPoint(x!, y!) === element);
+    });
+    expect(uncovered, `${width}`).toBe(true);
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(wide, `${width}`).toBe(false);
+  }
+});
+
+test("without a sure match, the owner picks one once", async ({ page }) => {
+  await showPlayer(page);
+  await add(page, 2, 13);
+  await play(page);
+
+  await expect(
+    page.getByRole("heading", { name: "Which video is this song?" }),
+  ).toBeVisible();
+  await expect(page.getByText("The song is 4:05 long")).toBeVisible();
+  const offers = page.getByRole("button", { name: /^Play / });
+  await expect(offers).toHaveCount(2);
+  await page.getByRole("button", { name: /帰り道.*4:31/ }).click();
+  await expect(player(page, "kaerimichi1")).toBeVisible();
+
+  await page.reload();
+  await play(page);
+  await expect(player(page, "kaerimichi1")).toBeVisible();
+});
+
+test("a video that cannot be played makes way for another", async ({
+  page,
+}) => {
+  await showPlayer(page, ["toomawari01"]);
+  await add(page, 1, 11);
+  await play(page);
+  await expect(page.getByRole("button", { name: /^Play / })).toHaveCount(1);
+  await page.getByRole("button", { name: /遠回り.*4:10/ }).click();
+  await expect(player(page, "toomawari02")).toBeVisible();
+});
+
+test("says what to do when no video can be found", async ({ page }) => {
+  await showPlayer(page);
+  await paste(page, "散歩");
+  await play(page);
+  await expect(page.getByText(/No video by this artist/)).toBeVisible();
+
+  await paste(page, "used up");
+  await play(page);
+  await expect(page.getByText(/daily limit/)).toBeVisible();
+
+  // The link that came with a song still plays, and a removed one does not.
+  await paste(page, "散歩の歌", "https://youtu.be/pasted56789");
+  await play(page);
+  await expect(player(page, "pasted56789")).toBeVisible();
+  await paste(page, "散歩の続き", "https://youtu.be/removed6789");
+  await play(page);
+  await expect(page.getByText(/No video by this artist/)).toBeVisible();
+});
+
+test("the video can be changed on the Edit page", async ({ page }) => {
+  await showPlayer(page);
+  await add(page, 1, 11);
+  await play(page);
+  await expect(player(page, "toomawari01")).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Find other videos" }).click();
+  await page.getByRole("button", { name: /^Use 夜道の会「遠回り」/ }).click();
+  await expect(page.getByText(/^Saved/)).toBeVisible();
+  const current = page.getByRole("link", { name: /current video/ });
+  await expect(current).toHaveAttribute("href", /toomawari02$/);
+
+  const link = page.getByLabel("Or paste a YouTube link");
+  const use = page.getByRole("button", { name: "Use this link" });
+  await link.fill("https://example.com/watch?v=pasted56789");
+  await use.click();
+  await expect(page.getByText(/not a YouTube video/)).toBeVisible();
+  await link.fill("https://youtu.be/removed6789");
+  await use.click();
+  await expect(page.getByText(/cannot be played here/)).toBeVisible();
+  await link.fill("https://youtu.be/pasted56789");
+  await use.click();
+  await expect(current).toHaveAttribute("href", /pasted56789$/);
+});
+
+test("a signed-out visitor cannot look for videos", async ({
+  page,
+  context,
+}) => {
+  await showPlayer(page);
+  await add(page, 1, 11);
+  await context.clearCookies();
+  await play(page);
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await expect(page.getByText(/did not answer|Sign in/).first()).toBeVisible();
+});
