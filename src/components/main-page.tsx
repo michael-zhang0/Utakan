@@ -42,6 +42,10 @@ export function MainPage({
       // `contents` lets `MainLayout` put the tabs between the header and the page.
       className={`min-h-dvh ${twoColumns ? "wide:grid wide:grid-cols-[calc(100%/3)_minmax(0,1fr)]" : "wide:contents"}`}
     >
+      {/* Takes the page's color to `body`, which shows above a pulled-down page. */}
+      {style && "--cover" in style && (
+        <style>{`:root { --above: ${style["--cover"]} }`}</style>
+      )}
       {/* With the tabs, a header on top takes at most a quarter of the window's height. */}
       <header
         className={`bg-cover px-5 pt-7 pb-6 text-on-cover ${twoColumns ? "" : "wide:order-first wide:flex wide:items-center wide:justify-between wide:gap-10 wide:px-10 wide:pt-[2.5dvh] wide:pb-[2dvh]"}`}

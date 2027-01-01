@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
 import type { ReactNode } from "react";
 import { readLook } from "@/server/look";
@@ -24,19 +24,6 @@ export const metadata: Metadata = {
   description: "Learn kanji from Japanese songs you love.",
 };
 
-/** Colors the browser's own bars like the paper in `globals.css`. */
-export async function generateViewport(): Promise<Viewport> {
-  const { dark } = await readLook();
-  return {
-    themeColor: dark
-      ? [
-          { media: "(prefers-color-scheme: light)", color: "#f5f6f6" },
-          { media: "(prefers-color-scheme: dark)", color: "#16181d" },
-        ]
-      : "#f5f6f6",
-  };
-}
-
 export default async function RootLayout({
   children,
 }: {
@@ -50,7 +37,9 @@ export default async function RootLayout({
       data-dark={dark ? "device" : "off"}
       className={`${shippori.variable} ${zenKaku.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <div className="min-h-dvh bg-paper">{children}</div>
+      </body>
     </html>
   );
 }
