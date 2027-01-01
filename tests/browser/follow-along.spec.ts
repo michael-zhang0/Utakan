@@ -1,0 +1,248 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  createAccount,
+  expectSignedIn,
+  pasteSong,
+  showCovers,
+  signIn,
+  startFresh,
+} from "./helpers";
+
+// Instead of YouTube's player. The tests move its time by themselves.
+const fakePlayer = `
+  window.seconds = 0;
+  window.YT = { Player: class {
+    constructor(place, { videoId, events }) {
+      this.frame = document.createElement("iframe");
+      this.frame.title = "Video " + videoId;
+      this.frame.width = this.frame.height = "100%";
+      place.replaceWith(this.frame);
+      window.seconds = 0;
+      setTimeout(() => events.onReady());
+    }
+    getCurrentTime() { return window.seconds; }
+    seekTo(seconds) { window.seconds = seconds; }
+    playVideo() {}
+    destroy() { this.frame.remove(); }
+  } };
+  window.onYouTubeIframeAPIReady();
+`;
+
+test.beforeEach(async ({ page }) => {
+  await page.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: fakePlayer }),
+  );
+  await startFresh();
+  await showCovers(page);
+  await createAccount();
+  await signIn(page);
+  await expectSignedIn(page);
+});
+
+async function add(page: Page, track: number, lyrics: number) {
+  await page.goto(`/songs/add/check?track=${track}&lyrics=${lyrics}`);
+  await page.getByRole("button", { name: "Add to my songs" }).click();
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+}
+async function paste(page: Page, lyrics: string) {
+  await page.goto("/songs/paste");
+  await pasteSong(page, {
+    title: "散歩の歌",
+    artist: "駅前合唱団",
+    lyrics,
+    youtube: "https://youtu.be/pasted56789",
+  });
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+}
+/** Forty lines, one every ten seconds from 0:10 on. */
+const longSong = Array.from({ length: 40 }, (_, i) => {
+  const time = (i + 1) * 10;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `[${two(Math.floor(time / 60))}:${two(time % 60)}.00] ${i + 1}番目の角を曲がる`;
+}).join("\n");
+
+const play = async (page: Page) => {
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.locator("iframe")).toBeVisible();
+};
+const moveTo = (page: Page, seconds: number) =>
+  page.evaluate((seconds) => Object.assign(window, { seconds }), seconds);
+const time = (page: Page) =>
+  page.evaluate(() => (window as unknown as { seconds: number }).seconds);
+const current = (page: Page) => page.locator("main li[aria-current]");
+const karaoke = (page: Page) => page.getByRole("button", { name: /^Karaoke/ });
+const back = (page: Page) =>
+  page.getByRole("button", { name: "Back to current line" });
+const firstLine = (page: Page) =>
+  page.getByRole("button", { name: "The first line is sung now" });
+
+test("the current line is marked, and a line's number plays from it", async ({
+  page,
+}) => {
+  await add(page, 1, 11);
+  await play(page);
+  await moveTo(page, 5);
+  await expect(current(page)).toHaveCount(0);
+  await moveTo(page, 10.6);
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+  await moveTo(page, 13.6);
+  await expect(current(page)).toHaveText(/猫がいる/);
+  await moveTo(page, 11.6);
+  await expect(current(page)).toHaveText(/今日は少し遠回り/);
+
+  await page.getByRole("button", { name: "Play from line 3" }).click();
+  expect(await time(page)).toBe(12.5);
+  await expect(current(page)).toHaveText(/空が青い/);
+
+  await page.getByRole("button", { name: "Close video" }).click();
+  await expect(current(page)).toHaveCount(0);
+  // Also starts the video.
+  await page.getByRole("button", { name: "Play from line 4" }).click();
+  await expect(current(page)).toHaveText(/猫がいる/);
+  expect(await time(page)).toBe(13.5);
+});
+
+test("lyrics without times play without following", async ({ page }) => {
+  await paste(page, "駅まで歩く\n猫がいる");
+  await play(page);
+  await expect(karaoke(page)).toHaveCount(0);
+  await expect(firstLine(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Play from/ })).toHaveCount(0);
+});
+
+test("one tap sets the start of a video with another length", async ({
+  page,
+}) => {
+  await add(page, 2, 13);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByRole("button", { name: /帰り道.*4:31/ }).click();
+  await expect(page.locator("iframe")).toBeVisible();
+  await moveTo(page, 30);
+  await expect(firstLine(page)).toBeVisible();
+  await expect(current(page)).toHaveCount(0);
+
+  // A tap lands a little after the line has started.
+  await firstLine(page).click();
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+  await moveTo(page, 29.8);
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+  await moveTo(page, 29.7);
+  await expect(current(page)).toHaveCount(0);
+  await moveTo(page, 32.1);
+  await expect(current(page)).toHaveText(/空が青い/);
+
+  await page.reload();
+  await play(page);
+  await moveTo(page, 31.1);
+  await expect(current(page)).toHaveText(/今日は少し遠回り/);
+  await page.getByRole("button", { name: "Set the first line again" }).click();
+  await moveTo(page, 40);
+  await firstLine(page).click();
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+
+  // The start belongs to one video only.
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page
+    .getByLabel("Or paste a YouTube link")
+    .fill("https://youtu.be/pasted56789");
+  await page.getByRole("button", { name: "Use this link" }).click();
+  await expect(page.getByText(/^Saved/)).toBeVisible();
+  await page.getByRole("link", { name: "帰り道" }).click();
+  await play(page);
+  await expect(firstLine(page)).toBeVisible();
+});
+
+test("lines that are early or late can be shifted", async ({ page }) => {
+  await add(page, 1, 11);
+  const earlier = page.getByRole("button", {
+    name: "-0.2s, show lines earlier",
+  });
+  const later = page.getByRole("button", { name: "+0.2s, show lines later" });
+  await expect(earlier).toHaveCount(0);
+  await play(page);
+  // The first line is at 0:10.5.
+  await moveTo(page, 10.2);
+  await expect(current(page)).toHaveCount(0);
+  await earlier.click();
+  await earlier.click();
+  await expect(page.getByText("0.4 seconds earlier")).toBeVisible();
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+  await later.click();
+  await expect(page.getByText("0.2 seconds earlier")).toBeVisible();
+  await expect(current(page)).toHaveCount(0);
+
+  await page.reload();
+  await play(page);
+  await moveTo(page, 10.25);
+  await expect(earlier).toBeVisible();
+  await expect(current(page)).toHaveCount(0);
+  await moveTo(page, 10.35);
+  await expect(current(page)).toHaveText(/改札をぬけていつもの道/);
+});
+
+test("karaoke keeps the line in view until the page is scrolled by hand", async ({
+  page,
+}) => {
+  await paste(page, longSong);
+  await play(page);
+  await moveTo(page, 10);
+  await firstLine(page).click();
+  await moveTo(page, 200);
+  await expect(current(page)).toHaveText(/20番目/);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  await expect(karaoke(page)).toHaveAttribute("aria-pressed", "false");
+  const size = (await current(page).boundingBox())!.height;
+  await karaoke(page).click();
+  await expect(karaoke(page)).toHaveAttribute("aria-pressed", "true");
+
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await moveTo(page, 50);
+    await expect(current(page)).toHaveText(/^5/);
+    await moveTo(page, 300);
+    await expect(current(page)).toHaveText(/30番目/);
+    await expect
+      .poll(
+        () =>
+          current(page).evaluate((line) => {
+            const { left, top, bottom } = line.getBoundingClientRect();
+            return [top + 2, bottom - 2].every((y) =>
+              line.contains(document.elementFromPoint(left + 60, y)),
+            );
+          }),
+        { message: `${width}` },
+      )
+      .toBe(true);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  expect((await current(page).boundingBox())!.height).toBe(size);
+
+  await expect(back(page)).toHaveCount(0);
+  // Lets the last automatic scroll end.
+  let before = -1;
+  await expect
+    .poll(async () => {
+      const last = before;
+      before = await page.evaluate(() => scrollY);
+      return before === last;
+    })
+    .toBe(true);
+  await page.mouse.move(900, 500);
+  await page.mouse.wheel(0, -4000);
+  await expect(back(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(50);
+  await moveTo(page, 310);
+  await expect(current(page)).toHaveText(/31番目/);
+  await expect(current(page)).not.toBeInViewport();
+  await back(page).click();
+  await expect(current(page)).toBeInViewport();
+  await expect(back(page)).toHaveCount(0);
+
+  await page.reload();
+  await expect(karaoke(page)).toHaveAttribute("aria-pressed", "true");
+});

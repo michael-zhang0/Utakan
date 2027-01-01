@@ -1,5 +1,10 @@
 /** The parts of YouTube's player that the app uses. */
-export type YouTubePlayer = { destroy: () => void };
+export type YouTubePlayer = {
+  destroy: () => void;
+  getCurrentTime: () => number;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  playVideo: () => void;
+};
 
 type YouTube = {
   Player: new (
@@ -9,7 +14,10 @@ type YouTube = {
       width: string;
       height: string;
       playerVars: Record<string, number>;
-      events: { onError: (event: { data: number }) => void };
+      events: {
+        onReady: () => void;
+        onError: (event: { data: number }) => void;
+      };
     },
   ) => YouTubePlayer;
 };

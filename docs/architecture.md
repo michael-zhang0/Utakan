@@ -94,6 +94,12 @@ ever reaches the page's scripts.
   alone. Other artists' covers have such channels too, so the artist must fit.
 - **Names are compared in Japanese and in romaji.** YouTube often has 米津玄師 as Kenshi
   Yonezu. Deezer knows both, so `findNames` asks it.
+- **Lyrics follow a video only if it is as long as the recording,** within 2 seconds, because
+  their times belong to the recording. For any other video the owner taps once when the
+  first line is sung, and every time moves by the same amount. That cannot fix an extra
+  scene in the middle. A tap lands about a quarter of a second after the sound, which is
+  taken off. The buttons for 0.2 seconds more or less move the same saved start, because people and headphones
+  differ.
 - **A saved video is looked up again after 30 days,** because YouTube does not allow keeping
   its data for longer without checking it.
 - **YouTube's script loads only after Play is tapped,** so reading a song sends nothing

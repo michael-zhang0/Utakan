@@ -127,7 +127,11 @@ test("only the owner can change a song's video, and only to a video", async () =
   const { owner, id } = await ownerWithSong();
   const video = (client: typeof owner, change: object) =>
     client.from("songs").update(change).eq("id", id).select("youtube_id");
-  const right = { youtube_id: "aaaaaaaaaaa", youtube_seconds: 120 };
+  const right = {
+    youtube_id: "aaaaaaaaaaa",
+    youtube_seconds: 120,
+    first_line_ms: 9000,
+  };
 
   expect((await video(owner, right)).data).toEqual([
     { youtube_id: "aaaaaaaaaaa" },
