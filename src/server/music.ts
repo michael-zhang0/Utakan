@@ -4,6 +4,7 @@ import {
   joinResults,
   sameRecording,
   sameSong,
+  letters,
   type FoundLyrics,
   type SearchResult,
   type Track,
@@ -21,7 +22,11 @@ const coverLink =
 type Fields = Record<string, unknown>;
 
 /** Throws if the service fails or is too slow. */
-async function ask(address: string, query: Record<string, string> = {}) {
+async function ask(
+  address: string,
+  query: Record<string, string> = {},
+  language = "ja",
+) {
   const url = new URL(address);
   for (const [name, value] of Object.entries(query)) {
     url.searchParams.set(name, value);
@@ -30,7 +35,7 @@ async function ask(address: string, query: Record<string, string> = {}) {
   const send = () =>
     fetch(url, {
       // Without this, Deezer writes many Japanese names in romaji.
-      headers: { "Accept-Language": "ja" },
+      headers: { "Accept-Language": language },
       signal,
       cache: "no-store",
     });
@@ -125,6 +130,76 @@ async function findTracks(query: string) {
 async function findLyrics(query: Record<string, string>) {
   const answer = await ask("https://lrclib.net/api/search", query);
   return Array.isArray(answer) ? answer.flatMap(readLyrics) : [];
+}
+
+/** The artist's best-known songs, with the names written in one language. */
+async function topTracks(artist: number, language: string) {
+  const answer = await ask(
+    `https://api.deezer.com/artist/${artist}/top`,
+    { limit: "100" },
+    language,
+  );
+  return isFields(answer) && Array.isArray(answer.data)
+    ? answer.data.flatMap(readTrack)
+    : [];
+}
+
+/**
+ * Every way that Deezer writes a song's title and artist. YouTube often uses romaji for
+ * names that are Japanese here. Only the song's own names if Deezer does not help.
+ */
+export async function findNames({
+  title,
+  artist,
+}: {
+  title: string;
+  artist: string;
+}): Promise<{ titles: string[]; artists: string[] }> {
+  const names = { titles: new Set([title]), artists: new Set([artist]) };
+  const all = () => ({
+    titles: [...names.titles],
+    artists: [...names.artists],
+  });
+  try {
+    const answer = await ask("https://api.deezer.com/search/artist", {
+      q: artist,
+      limit: "5",
+    });
+    const artists =
+      isFields(answer) && Array.isArray(answer.data)
+        ? answer.data
+            .filter(isFields)
+            .map(({ id, name }) => ({ id: number(id), name: text(name) }))
+            .filter(({ id, name }) => id && name)
+        : [];
+    const known = await Promise.all(
+      artists.map(async (found) => ({
+        ...found,
+        tracks: await topTracks(found.id, "ja").catch(() => []),
+      })),
+    );
+    const same = (track: Track) => letters(track.title) === letters(title);
+    const isNamed = ({ name, tracks }: (typeof known)[number]) =>
+      [name, ...tracks.map(({ artist }) => artist)].some(
+        (name) => letters(name) === letters(artist),
+      );
+    // Having this song is the best sign, because several artists can share a name.
+    const right =
+      known.find((found) => isNamed(found) && found.tracks.some(same)) ??
+      known.find((found) => found.tracks.some(same)) ??
+      known.find(isNamed);
+    if (!right) return all();
+
+    names.artists.add(right.name);
+    const ids = right.tracks.filter(same).map(({ id }) => id);
+    if (ids.length === 0) return all();
+    for (const track of await topTracks(right.id, "en")) {
+      if (ids.includes(track.id)) names.titles.add(track.title);
+    }
+  } catch {
+    // The search goes on with fewer names.
+  }
+  return all();
 }
 
 /** Everything that worked, and whether anything failed. */
