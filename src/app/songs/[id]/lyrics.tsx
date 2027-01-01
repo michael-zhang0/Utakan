@@ -22,7 +22,8 @@ type Line = {
 
 const pill =
   "pointer-events-auto min-h-12 rounded-full border-[1.5px] border-paper px-5 wide:min-h-14 wide:px-7";
-const textButton = "min-h-11 min-w-11 underline underline-offset-4";
+const smallPill =
+  "min-h-11 rounded-full border-[1.5px] border-ink px-4 wide:min-h-12 wide:px-5";
 // The line being sung grows without taking more space, so nothing around it moves. The
 // width leaves room for that on the right, where the page has a margin of 20 pixels.
 const words =
@@ -302,24 +303,24 @@ function Timing({
     );
   return (
     <section className="mb-5 space-y-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span className="text-ink-soft">Show lines</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-ink-soft">Timing</span>
         <button
-          aria-label="Show lines earlier"
+          aria-label="-0.2s, show lines earlier"
           onClick={() => shift(-stepMs)}
-          className={textButton}
+          className={smallPill}
         >
-          Earlier
+          -0.2s
         </button>
         <button
-          aria-label="Show lines later"
+          aria-label="+0.2s, show lines later"
           onClick={() => shift(stepMs)}
-          className={textButton}
+          className={smallPill}
         >
-          Later
+          +0.2s
         </button>
         {startWasSet && (
-          <button onClick={() => setAgain(true)} className={textButton}>
+          <button onClick={() => setAgain(true)} className={smallPill}>
             Set the first line again
           </button>
         )}

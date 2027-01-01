@@ -154,8 +154,10 @@ test("one tap sets the start of a video with another length", async ({
 
 test("lines that are early or late can be shifted", async ({ page }) => {
   await add(page, 1, 11);
-  const earlier = page.getByRole("button", { name: "Show lines earlier" });
-  const later = page.getByRole("button", { name: "Show lines later" });
+  const earlier = page.getByRole("button", {
+    name: "-0.2s, show lines earlier",
+  });
+  const later = page.getByRole("button", { name: "+0.2s, show lines later" });
   await expect(earlier).toHaveCount(0);
   await play(page);
   // The first line is at 0:10.5.
