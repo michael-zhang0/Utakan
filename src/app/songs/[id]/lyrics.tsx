@@ -24,6 +24,15 @@ const pill =
   "pointer-events-auto min-h-12 rounded-full border-[1.5px] border-paper px-5 wide:min-h-14 wide:px-7";
 const smallPill =
   "min-h-11 rounded-full border-[1.5px] border-ink px-4 wide:min-h-12 wide:px-5";
+const columns =
+  "grid-cols-[38px_minmax(0,1fr)] wide:grid-cols-[64px_minmax(0,1fr)]";
+// For karaoke. The line being sung grows from 20 parts to 23, over the empty last column,
+// so it fits and no line wraps differently when the song moves on. On a phone it may use
+// most of the page's 20 pixel margin, which often fits one more character.
+const narrowColumns =
+  "-mr-3.5 grid-cols-[38px_minmax(0,20fr)_minmax(0,3fr)] wide:mr-0 wide:grid-cols-[64px_minmax(0,20fr)_minmax(0,3fr)]";
+const words =
+  "origin-left font-ja text-[23px] leading-normal font-semibold wrap-anywhere transition-[color,scale] duration-300 ease-out motion-reduce:transition-none wide:text-[clamp(24px,2.2vw,44px)]";
 const scrollKeys = [
   "ArrowUp",
   "ArrowDown",
@@ -64,6 +73,8 @@ export function Lyrics({
   const follows = video !== null && video === saved && offset !== null;
   const current = follows ? sung : null;
   const moves = follows && karaoke;
+  // Whoever scrolls away wants to read the other lines.
+  const dims = moves && !scrolledAway;
 
   useEffect(() => {
     if (!follows) return;
@@ -145,9 +156,19 @@ export function Lyrics({
       <ol className="space-y-3.5 wide:space-y-0">
         {lines.map(({ id, text, start_ms, new_verse }, index) => {
           const isCurrent = index === current;
+          const isNext = index === (current ?? -1) + 1;
+          const isFar = dims && !isCurrent && !isNext;
+          const look =
+            moves && isCurrent
+              ? "scale-115 text-cover-text"
+              : isFar
+                ? "text-ink-soft/30"
+                : dims
+                  ? "text-ink-soft"
+                  : "";
           const number = (
             <span
-              className={`grid size-8 place-items-center rounded-full wide:size-11 ${isCurrent ? "bg-cover text-on-cover" : ""}`}
+              className={`grid size-8 place-items-center rounded-full transition-colors duration-300 motion-reduce:transition-none wide:size-11 ${isCurrent ? "bg-cover text-on-cover" : ""}`}
             >
               {index + 1}
             </span>
@@ -157,9 +178,11 @@ export function Lyrics({
               key={id}
               ref={isCurrent ? currentItem : undefined}
               aria-current={isCurrent || undefined}
-              className={`grid grid-cols-[38px_minmax(0,1fr)] items-baseline wide:grid-cols-[64px_minmax(0,1fr)] wide:border-b wide:border-line wide:py-4 ${new_verse ? "mt-11" : ""}`}
+              className={`grid items-baseline ${karaoke ? narrowColumns : columns} wide:border-b wide:border-line wide:py-4 ${new_verse ? "mt-6 wide:mt-5" : ""}`}
             >
-              <div className="-my-1.5 -ml-3 font-ja text-sm font-semibold text-ink-soft select-none wide:-ml-2 wide:text-xl">
+              <div
+                className={`-my-1.5 -ml-3 font-ja text-sm font-semibold transition-colors duration-300 select-none motion-reduce:transition-none wide:-ml-2 wide:text-xl ${isFar ? "text-ink-soft/30" : "text-ink-soft"}`}
+              >
                 {saved && offset !== null ? (
                   <button
                     aria-label={`Play from line ${index + 1}`}
@@ -177,10 +200,7 @@ export function Lyrics({
                   </span>
                 )}
               </div>
-              <span
-                lang="ja"
-                className={`font-ja text-[23px] leading-normal font-semibold wrap-anywhere wide:text-[clamp(24px,2.2vw,44px)] ${moves && current !== null ? (isCurrent ? "text-cover-text" : "text-ink-soft") : ""}`}
-              >
+              <span lang="ja" className={`${words} ${look}`}>
                 {text}
               </span>
             </li>
