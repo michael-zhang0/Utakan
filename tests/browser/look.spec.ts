@@ -309,3 +309,64 @@ test("on a phone the theme color is behind the title of every page", async ({
     expect(panel, path).toMatchObject({ x: 0, y: 0, width: 390 });
   }
 });
+
+// Safari fills what shows above a pulled-down page with the color of `body`.
+test("on a phone the color above the header is the header's own", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await showCovers(page);
+  const above = (color: string) =>
+    expect(page.locator("body")).toHaveCSS("background-color", color);
+  const expectPaperAt = async (y: number, color: string) => {
+    const shot = await page.screenshot({
+      clip: { x: 2, y, width: 1, height: 1 },
+    });
+    const seen = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas").getContext("2d")!;
+      canvas.drawImage(image, 0, 0);
+      return canvas.getImageData(0, 0, 1, 1).data.slice(0, 3).join(", ");
+    }, shot.toString("base64"));
+    expect(`rgb(${seen})`).toBe(color);
+  };
+  await page.goto("/sign-in");
+  await above(blue);
+  await expectPaperAt(843, paper.light);
+
+  await signIn(page);
+  await expectSignedIn(page);
+  await page.goto("/settings");
+  await clickAndSave(page, "button", "Mint");
+  await above(mint);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/known");
+  await above(mint);
+  await expectPaperAt(600, paper.dark);
+  await expectPaperAt(843, paper.dark);
+
+  await page.goto("/songs/add/check?q=夜道&track=1&lyrics=11");
+  await page.getByRole("button", { name: "Add to my songs" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
+  const header = page.getByRole("banner");
+  await expect(page.getByRole("heading", { name: "Edit song" })).toBeVisible();
+  const cover = await header.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+  expect(cover).not.toBe(mint);
+  await above(cover);
+  await page.getByRole("button", { name: /yellow/i }).click();
+  await expect(header).not.toHaveCSS("background-color", cover);
+  await above(
+    await header.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    ),
+  );
+
+  await page.goto("/");
+  await above(mint);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expectPaper(page, "dark");
+});
