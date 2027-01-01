@@ -179,6 +179,7 @@ test("a song can use another color of its cover, or the app's", async ({
   page,
 }) => {
   await page.goto("/songs/add/check?track=1&lyrics=11");
+  await expect(page.getByText(/on the cover/)).toHaveCount(0);
   await page.getByRole("button", { name: /Light yellow/ }).click();
   await headerColor(page)(yellow);
   await page.getByRole("button", { name: "Add to my songs" }).click();

@@ -9,7 +9,6 @@ import { Cover } from "@/components/cover";
 import { Problem, TextLink } from "@/components/form";
 import { MainPage } from "@/components/main-page";
 import { coverStyle } from "@/lib/cover";
-import { colorName } from "@/lib/cover-color";
 import { formatLength } from "@/lib/song-search";
 import type { FoundSong } from "@/server/music";
 import { saveFoundSong } from "./actions";
@@ -105,17 +104,14 @@ export function CheckSong({
               </dd>
             </>
           )}
-          <dt className={term}>Color</dt>
+          <dt className={`${term} ${color ? "self-center" : ""}`}>Color</dt>
           <dd>
-            {color
-              ? color === colors[0]
-                ? `${colorName(color)}, the most common color on the cover.`
-                : `${colorName(color)}, also on the cover.`
-              : song.cover
-                ? "Your app color, because the cover has no clear color."
-                : "Your app color, because there is no cover."}
-            {colors.length > 1 && (
+            {color ? (
               <ColorDots colors={colors} chosen={color} onChoose={setColor} />
+            ) : song.cover ? (
+              "Your app color, because the cover has no clear color."
+            ) : (
+              "Your app color, because there is no cover."
             )}
           </dd>
         </dl>
